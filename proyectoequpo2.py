@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 # -- BASE DE DATOS: sistema_alertas_temprana
 # -- Para el sistema de alertas temprana :)
@@ -99,6 +100,89 @@
 #docente-123
 #director-123
 
+=======
+'''
+CREATE DATABASE IF NOT EXISTS sistema_alertas_temprana;
+USE sistema_alertas_temprana;
+
+CREATE TABLE IF NOT EXISTS usuario (
+    id_usuario INT PRIMARY KEY AUTO_INCREMENT,
+    nombre_usuario VARCHAR(50) NOT NULL,
+    contrasena VARCHAR(50) NOT NULL,
+    rol VARCHAR(20) DEFAULT 'docente'
+);
+INSERT INTO usuario (nombre_usuario, contrasena, rol) VALUES
+('director', '123', 'director'),
+('docente', '123', 'docente');
+
+CREATE TABLE IF NOT EXISTS alumno (
+    id_alumno INT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    curp VARCHAR(20),
+    grupo VARCHAR(20),
+    tutor VARCHAR(100)
+);
+INSERT INTO alumno (id_alumno, nombre, curp, grupo, tutor) VALUES
+(1, 'Alumno 1', 'XXXX', 'Grupo 1', 'Mamá de Alumno 1'),
+(2, 'Alumno 2', 'XXXX', 'Grupo 1', 'Mamá de Alumno 2'),
+(3, 'Alumno 3', 'XXXX', 'Grupo 1', 'Mamá de Alumno 3'),
+(4, 'Alumno 4', 'XXXX', 'Grupo 1', 'Mamá de Alumno 4'),
+(5, 'Alumno 5', 'XXXX', 'Grupo 1', 'Mamá de Alumno 5');
+
+CREATE TABLE IF NOT EXISTS docente (
+    id_docente INT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    materia VARCHAR(50),
+    grupo VARCHAR(20)
+);
+INSERT INTO docente (id_docente, nombre, materia, grupo) VALUES
+(1, 'Panchito', 'Español', 'Grupo 1'),
+(2, 'Maestra Ana', 'Matemáticas', 'Grupo 2');
+
+CREATE TABLE IF NOT EXISTS asistencia (
+    id_registro INT PRIMARY KEY,
+    tipo VARCHAR(20) NOT NULL,
+    fecha_hora VARCHAR(30),
+    detalle VARCHAR(200)
+);
+
+CREATE TABLE IF NOT EXISTS justificante (
+    id_justificante INT PRIMARY KEY,
+    motivo VARCHAR(200) NOT NULL,
+    imagen VARCHAR(300),
+    fecha VARCHAR(30)
+);
+
+CREATE TABLE IF NOT EXISTS incidencia (
+    id_incidencia INT PRIMARY KEY,
+    tipo VARCHAR(20),
+    descripcion VARCHAR(300),
+    fecha VARCHAR(30)
+);
+
+CREATE TABLE IF NOT EXISTS aviso (
+    id_aviso INT PRIMARY KEY,
+    destinatario VARCHAR(50),
+    asunto VARCHAR(100),
+    mensaje VARCHAR(500),
+    fecha VARCHAR(30)
+);
+INSERT INTO aviso (id_aviso, destinatario, asunto, mensaje, fecha) VALUES
+(1, 'Todos los docentes', 'Bienvenidos', 'Bienvenidos al sistema', '20/11/2026');
+
+CREATE TABLE IF NOT EXISTS itinerario (
+    id_itinerario INT PRIMARY KEY,
+    motivo VARCHAR(100),
+    fecha_cita VARCHAR(30),
+    hora VARCHAR(20),
+    detalles VARCHAR(300)
+);
+#docente-123
+#director-123
+
+
+'''
+>>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
 from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk, filedialog
@@ -303,6 +387,7 @@ class Login:
         tk.Label(box, text="Usuario:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40)
         self.u = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat")
         self.u.pack(fill="x", padx=40, pady=8, ipady=10)
+<<<<<<< HEAD
         
         tk.Label(box, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
         self.p = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
@@ -310,6 +395,15 @@ class Login:
         
         tk.Button(box, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), relief="flat", command=self.login).pack(fill="x", padx=40, pady=25, ipady=12)
         tk.Label(box, text="Si no tienes cuenta, pide al Director\nque te cree una.", font=F_TXT, bg=C_SIDE, fg="#7aa0cc").pack(pady=(10,0))
+=======
+       
+        tk.Label(box, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
+        self.p = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
+        self.p.pack(fill="x", padx=40, pady=8, ipady=10)
+       
+        tk.Button(box, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), relief="flat", command=self.login).pack(fill="x", padx=40, pady=25, ipady=12)
+        
+>>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
     def login(self):
         u = self.u.get().lower().strip()
         p = self.p.get().strip()
@@ -329,6 +423,10 @@ class Login:
         r = tk.Tk()
         App(r, info[0], info[1], info[2])
         r.mainloop()
+<<<<<<< HEAD
+=======
+    
+>>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
 class App:
     def __init__(self, root, rol, nombre, grupo):
         self.root = root
@@ -516,7 +614,7 @@ class App:
             total_doc = query("SELECT COUNT(*) FROM docente", fetch=True)[0][0]
         except:
             total_doc = 6
-        self.lbl_doc = tk.Label(self.box_doc, text=f"5/{total_doc}", font=("Segoe UI Black", 36), bg="white", fg="#123766")
+        self.lbl_doc = tk.Label(self.box_doc, text=f"{total_doc}/5", font=("Segoe UI Black", 36), bg="white", fg="#123766")
         self.lbl_doc.pack()
         self.box_avisos_resumen = tk.Frame(self.f_info, bg="white")
         self.box_avisos_resumen.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
