@@ -363,12 +363,9 @@ class App:
             mods = [("Inicio", self.inicio_dir), ("Alumnos", self.panel_alumnos_pro), ("Docentes", self.panel_docentes), ("Alertas", self.panel_alertas), ("Historial", self.panel_historial), ("Avisos", self.panel_avisos_director), ("Citatorio", self.panel_citatorio)]
         else:
             mods = [("Inicio", self.inicio_docente), ("Asistencias", self.panel_asistencias), ("Incidencias", self.panel_incidencias), ("Justificantes", self.panel_justificante), ("Alertas", self.panel_alertas)]
-        # MENU - NO TOCADO
         for n, fn in mods:
-            if rol == "Director":
-                tk.Button(self.side, text=f"  {n}", font=F_BTN_MENU_DIR, bg=C_BTN, fg="white", anchor="w", relief="flat", padx=16, pady=3, command=lambda f=n: self.mostrar(f)).pack(fill="x", padx=12, pady=2, ipady=7)
-            else:
-                tk.Button(self.side, text=f"  {n}", font=F_BTN_MENU, bg=C_BTN, fg="white", anchor="w", relief="flat", padx=20, pady=5, command=lambda f=n: self.mostrar(f)).pack(fill="x", padx=12, pady=4, ipady=12)
+            b = tk.Button(self.side, text=f"  {n}", bg=C_BTN, fg="white", font=F_BTN_MENU_DIR if rol=="Director" else F_BTN_MENU, relief="flat", anchor="w", padx=12, command=lambda f=n: self.mostrar(f))
+            b.pack(fill="x", padx=12, pady=4, ipady=7)
         tk.Label(self.side, text="DESCARGAR REPORTE", font=F_SUB, bg=C_SIDE, fg="white").pack(pady=(12,5))
         tk.Button(self.side, text="📄 Descargar PDF", bg=C_BTN2, fg="white", font=F_BTN, command=descargar_pdf).pack(fill="x", padx=12, pady=3, ipady=8)
         tk.Button(self.side, text="  Cerrar Sesión", bg="#5c1a1a", fg="white", font=F_BTN_MENU, relief="flat", command=self.cerrar).pack(side="bottom", fill="x", padx=12, pady=15, ipady=8)
@@ -446,17 +443,14 @@ class App:
             estado = "🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien")
             tabla.insert("", "end", values=(alumno, total, estado))
         def actualizar():
-            for i in tabla.get_children():
-                tabla.delete(i)
+            for i in tabla.get_children(): tabla.delete(i)
             alertas2, conteo2 = revisar_alertas()
             for alumno in self.alumnos:
                 total = conteo2.get(alumno, 0)
                 estado = "🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien")
                 tabla.insert("", "end", values=(alumno, total, estado))
-            if alertas2:
-                messagebox.showwarning("Alerta", "\n".join(alertas2))
-            else:
-                messagebox.showinfo("Alertas", "Todo bien, ningún alumno tiene +3 faltas")
+            if alertas2: messagebox.showwarning(TITULO, "\n".join(alertas2))
+            else: messagebox.showinfo(TITULO, "Todo bien, ningún alumno tiene +3 faltas")
       
         tk.Button(marco, text="🔄 Revisar Alertas Ahora", bg=C_ROJO, fg="white", font=F_BTN, width=28, command=actualizar).pack(pady=5, ipady=6)
         tk.Button(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=F_BTN, width=28, command=descargar_pdf).pack(pady=5, ipady=6)
