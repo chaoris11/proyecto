@@ -151,6 +151,7 @@ F_TXT_B = ("Segoe UI", 11, "bold")
 F_BTN = ("Segoe UI", 11, "bold")
 F_BTN_MENU = ("Segoe UI", 12, "bold")
 F_BTN_MENU_DIR = ("Segoe UI", 11, "bold")
+TITULO = "Sistema de Alertas Temprana"
 
 def revisar_alertas():
     try:
