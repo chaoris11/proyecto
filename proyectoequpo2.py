@@ -710,10 +710,10 @@ class App:
             else:
                 for r in query("SELECT descripcion, tipo, fecha FROM incidencia", fetch=True):
                     self.tabla_hist.insert("", "end", values=(r[0], r[1], "-", r[2]))
-        tk.Button(btns, text=" Asistencias", bg="#0a2a52", fg="white", font=F_BTN, relief="flat", padx=10, pady=6, command=lambda: mostrar("Asistencias")).pack(side="left", padx=4)
-        tk.Button(btns, text=" Justificantes", bg="#1e5aa8", fg="white", font=F_BTN, relief="flat", padx=10, pady=6, command=lambda: mostrar("Justificantes")).pack(side="left", padx=4)
-        tk.Button(btns, text=" Incidencias", bg="#122e55", fg="white", font=F_BTN, relief="flat", padx=10, pady=6, command=lambda: mostrar("Incidencias")).pack(side="left", padx=4)
-        tk.Button(btns, text="📄 PDF", bg=C_BTN2, fg="white", font=F_BTN, relief="flat", padx=10, pady=6, command=descargar_pdf).pack(side="left", padx=4)
+        RBtn(btns, text=" Asistencias", bg="#0a2a52", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Asistencias")).pack(side="left", padx=4)
+        RBtn(btns, text=" Justificantes", bg="#1e5aa8", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Justificantes")).pack(side="left", padx=4)
+        RBtn(btns, text=" Incidencias", bg="#122e55", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Incidencias")).pack(side="left", padx=4)
+        RBtn(btns, text="📄 PDF", bg=C_BTN2, fg="white", font=F_BTN, width=120, height=32, radius=16, command=descargar_pdf).pack(side="left", padx=4)
         mostrar("Asistencias")
     def panel_citatorio(self, parent):
         self.encabezado(parent, "Citatorio")
