@@ -452,8 +452,8 @@ class App:
             if alertas2: messagebox.showwarning(TITULO, "\n".join(alertas2))
             else: messagebox.showinfo(TITULO, "Todo bien, ningún alumno tiene +3 faltas")
       
-        tk.Button(marco, text="🔄 Revisar Alertas Ahora", bg=C_ROJO, fg="white", font=F_BTN, width=28, command=actualizar).pack(pady=5, ipady=6)
-        tk.Button(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=F_BTN, width=28, command=descargar_pdf).pack(pady=5, ipady=6)
+        RBtn(marco, text="🔄 Revisar Alertas Ahora", bg=C_ROJO, fg="white", font=F_BTN, width=280, height=34, radius=17, command=actualizar).pack(pady=5)
+        RBtn(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=F_BTN, width=280, height=34, radius=17, command=descargar_pdf).pack(pady=5)
     def panel_carga_masiva(self, parent):
         self.encabezado(parent, "Carga Masiva")
         marco = tk.Frame(parent, bg="white")
@@ -472,7 +472,7 @@ class App:
                     nid = query("SELECT IFNULL(MAX(id_alumno),0)+1 FROM alumno", fetch=True)[0][0]
                     query("INSERT INTO alumno (id_alumno, nombre, curp, grupo, tutor) VALUES (%s,%s,%s,%s,%s)", (nid, fila[0].strip(), fila[1].strip(), fila[2].strip(), fila[3].strip()))
                     cont += 1
-            messagebox.showinfo("Carga Masiva", f"Se cargaron {cont} alumnos")
+            messagebox.showinfo(TITULO, f"Se cargaron {cont} alumnos")
             self.cargar_datos_db()
         def cargar_docentes_csv():
             ruta = filedialog.askopenfilename(filetypes=[("CSV", "*.csv")])
