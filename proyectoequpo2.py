@@ -1,106 +1,3 @@
-<<<<<<< HEAD
-
-# -- BASE DE DATOS: sistema_alertas_temprana
-# -- Para el sistema de alertas temprana :)
-#
-# CREATE DATABASE IF NOT EXISTS sistema_alertas_temprana;
-# USE sistema_alertas_temprana;
-#
-# -- TABLA 1: usuario - Se usa en el Login
-# CREATE TABLE IF NOT EXISTS usuario (
-#     id_usuario INT PRIMARY KEY AUTO_INCREMENT,
-#     nombre_usuario VARCHAR(50) NOT NULL,
-#     contrasena VARCHAR(50) NOT NULL
-# );
-#
-# INSERT INTO usuario (nombre_usuario, contrasena) VALUES
-# ('director', '123'),
-# ('docente', '123');
-#
-# -- TABLA 2: alumno - Se usa en Alumnos y Asistencias
-# CREATE TABLE IF NOT EXISTS alumno (
-#     id_alumno INT PRIMARY KEY,
-#     nombre VARCHAR(100) NOT NULL,
-#     curp VARCHAR(20),
-#     grupo VARCHAR(20),
-#     tutor VARCHAR(100)
-# );
-#
-# INSERT INTO alumno (id_alumno, nombre, curp, grupo, tutor) VALUES
-# (1, 'Alumno 1', 'XXXX', 'Grupo 1', 'Mamá de Alumno 1'),
-# (2, 'Alumno 2', 'XXXX', 'Grupo 1', 'Mamá de Alumno 2'),
-# (3, 'Alumno 3', 'XXXX', 'Grupo 1', 'Mamá de Alumno 3'),
-# (4, 'Alumno 4', 'XXXX', 'Grupo 1', 'Mamá de Alumno 4'),
-# (5, 'Alumno 5', 'XXXX', 'Grupo 1', 'Mamá de Alumno 5');
-#
-# -- TABLA 3: docente - Se usa en Control Docentes y en Inicio del Director
-# CREATE TABLE IF NOT EXISTS docente (
-#     id_docente INT PRIMARY KEY,
-#     nombre VARCHAR(100) NOT NULL,
-#     materia VARCHAR(50),
-#     grupo VARCHAR(20)
-# );
-#
-# INSERT INTO docente (id_docente, nombre, materia, grupo) VALUES
-# (1, 'Panchito', 'Español', 'Grupo 1'),
-# (2, 'Maestra Ana', 'Matemáticas', 'Grupo 2');
-#
-# -- TABLA 4: asistencia - Se usa en Asistencias, Inicio y Historial
-# -- tipo puede ser: Asistencia, Retardo, Falta, Justificante
-# CREATE TABLE IF NOT EXISTS asistencia (
-#     id_registro INT PRIMARY KEY,
-#     tipo VARCHAR(20) NOT NULL,
-#     fecha_hora VARCHAR(30),
-#     detalle VARCHAR(200)
-# );
-#
-# -- TABLA 5: justificante - Se usa en Justificantes e Historial
-# CREATE TABLE IF NOT EXISTS justificante (
-#     id_justificante INT PRIMARY KEY,
-#     motivo VARCHAR(200) NOT NULL,
-#     imagen VARCHAR(300),
-#     fecha VARCHAR(30)
-# );
-#
-# -- TABLA 6: incidencia - Se usa en Incidencias, Notificaciones e Historial
-# -- tipo puede ser: Leve, Grave
-# CREATE TABLE IF NOT EXISTS incidencia (
-#     id_incidencia INT PRIMARY KEY,
-#     tipo VARCHAR(20),
-#     descripcion VARCHAR(300),
-#     fecha VARCHAR(30)
-# );
-#
-# -- TABLA 7: aviso - Se usa en Avisos del Director y en Inicio del Docente
-# CREATE TABLE IF NOT EXISTS aviso (
-#     id_aviso INT PRIMARY KEY,
-#     destinatario VARCHAR(50),
-#     asunto VARCHAR(100),
-#     mensaje VARCHAR(500),
-#     fecha VARCHAR(30)
-# );
-#
-# INSERT INTO aviso (id_aviso, destinatario, asunto, mensaje, fecha) VALUES
-# (1, 'Todos los docentes', 'Bienvenidos', 'Bienvenidos al sistema', '20/11/2026');
-#
-# -- TABLA 8: itinerario - Se usa en Citatorio para citar a mamá / papá
-# CREATE TABLE IF NOT EXISTS itinerario (
-#     id_itinerario INT PRIMARY KEY,
-#     motivo VARCHAR(100),
-#     fecha_cita VARCHAR(30),
-#     hora VARCHAR(20),
-#     detalles VARCHAR(300)
-# );
-
-
-
-
-
-
-#docente-123
-#director-123
-
-=======
 '''
 CREATE DATABASE IF NOT EXISTS sistema_alertas_temprana;
 USE sistema_alertas_temprana;
@@ -182,7 +79,6 @@ CREATE TABLE IF NOT EXISTS itinerario (
 
 
 '''
->>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
 from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk, filedialog
@@ -190,6 +86,7 @@ import calendar
 import mysql.connector
 import csv
 import os
+from tkcalendar import DateEntry
 
 HOST_SERVIDOR = "localhost"
 DB_CONFIG = {
@@ -211,7 +108,32 @@ def query(sql, params=None, fetch=False):
     cur.close()
     conn.close()
     return data
- #Brandon
+
+class RoundedButton(tk.Canvas):
+    def __init__(self, parent, text="", bg="#1d5aa8", fg="white", font=("Segoe UI", 11, "bold"), command=None, width=220, height=42, radius=20, **kw):
+        kw.pop("relief", None); kw.pop("bd", None); kw.pop("padx", None); kw.pop("pady", None); kw.pop("ipady", None); kw.pop("anchor", None)
+        try:
+            bg_padre = parent.cget("bg")
+        except:
+            bg_padre = "#0a1f3a"
+        super().__init__(parent, width=width, height=height, bg=bg_padre, highlightthickness=0, bd=0, **kw)
+        self._bg = bg; self._fg = fg; self._cmd = command; self._txt = text; self._font = font
+        self._bw = width; self._bh = height; self._r = radius
+        self.bind("<Button-1>", lambda e: self._cmd() if self._cmd else None)
+        self.bind("<Enter>", lambda e: self.config(cursor="hand2"))
+        self._dibujar_boton()
+    def _dibujar_boton(self):
+        self.delete("all")
+        x1, y1, x2, y2, r = 1, 1, self._bw-1, self._bh-1, self._r
+        self.create_oval(x1, y1, x1+2*r, y1+2*r, fill=self._bg, outline=self._bg)
+        self.create_oval(x2-2*r, y1, x2, y1+2*r, fill=self._bg, outline=self._bg)
+        self.create_oval(x1, y2-2*r, x1+2*r, y2, fill=self._bg, outline=self._bg)
+        self.create_oval(x2-2*r, y2-2*r, x2, y2, fill=self._bg, outline=self._bg)
+        self.create_rectangle(x1+r, y1, x2-r, y2, fill=self._bg, outline=self._bg)
+        self.create_rectangle(x1, y1+r, x2, y2-r, fill=self._bg, outline=self._bg)
+        self.create_text(self._bw//2, self._bh//2, text=self._txt, fill=self._fg, font=self._font)
+
+RBtn = RoundedButton
 C_BG = "#0a1f3a"
 C_BG2 = "#122e55"
 C_SIDE = "#071a33"
@@ -387,15 +309,6 @@ class Login:
         tk.Label(box, text="Usuario:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40)
         self.u = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat")
         self.u.pack(fill="x", padx=40, pady=8, ipady=10)
-<<<<<<< HEAD
-        
-        tk.Label(box, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
-        self.p = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
-        self.p.pack(fill="x", padx=40, pady=8, ipady=10)
-        
-        tk.Button(box, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), relief="flat", command=self.login).pack(fill="x", padx=40, pady=25, ipady=12)
-        tk.Label(box, text="Si no tienes cuenta, pide al Director\nque te cree una.", font=F_TXT, bg=C_SIDE, fg="#7aa0cc").pack(pady=(10,0))
-=======
        
         tk.Label(box, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
         self.p = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
@@ -403,7 +316,6 @@ class Login:
        
         tk.Button(box, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), relief="flat", command=self.login).pack(fill="x", padx=40, pady=25, ipady=12)
         
->>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
     def login(self):
         u = self.u.get().lower().strip()
         p = self.p.get().strip()
@@ -423,10 +335,7 @@ class Login:
         r = tk.Tk()
         App(r, info[0], info[1], info[2])
         r.mainloop()
-<<<<<<< HEAD
-=======
     
->>>>>>> 7d521f1518fa383e00908c752cca4e456015675c
 class App:
     def __init__(self, root, rol, nombre, grupo):
         self.root = root
