@@ -650,9 +650,28 @@ class App:
             did = tabla.item(sel[0], "values")[0]
             query("DELETE FROM docente WHERE id_docente=%s", (did,))
             tabla.delete(sel[0])
-        # ESTOS SON LOS DE TU CAPTURA - YA MENOS ANCHOS
-        tk.Button(btns, text="Agregar Docente", bg=C_BTN2, fg="white", font=F_BTN, width=22, command=agregar).pack(side="left", padx=(0, 6), ipady=6)
-        tk.Button(btns, text="Eliminar Docente", bg=C_BG2, fg="white", font=F_BTN, width=22, command=eliminar).pack(side="left", padx=(6, 0), ipady=6)
+        
+        RBtn(btns, text="Agregar Docente", bg=C_BTN2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=agregar).pack(side="left", padx=5)
+        RBtn(btns, text="Eliminar Docente", bg=C_BG2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=eliminar).pack(side="left", padx=5)
+        RBtn(btns, text="✏️ Editar Docente", bg="#e67e22", fg="white", font=F_BTN, width=220, height=34, radius=17, command=lambda: editar_doc()).pack(side="left", padx=5)
+        def editar_doc():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un docente para editar"); return
+            vals = tabla.item(sel[0], "values")
+            win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
+            tk.Label(win, text="Editar Docente", font=F_SUB, bg="white").pack(pady=10)
+            tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
+            tk.Label(win, text="Materia:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_m = tk.Entry(win, font=F_TXT); e_m.pack(fill="x", padx=20, pady=5); e_m.insert(0, vals[2])
+            tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            def guardar_edit_doc():
+                query("UPDATE docente SET nombre=%s, materia=%s, grupo=%s WHERE id_docente=%s", (e_n.get(), e_m.get(), e_g.get(), vals[0]))
+                cargar(); win.destroy()
+                messagebox.showinfo(TITULO, "Docente actualizado")
+            RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit_doc).pack(pady=15)
     def panel_historial(self, parent):
         self.encabezado(parent, "Historial")
         main = tk.Frame(parent, bg=C_BG)
