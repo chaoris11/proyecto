@@ -281,9 +281,10 @@ def descargar_glosario_bilingue():
         contenido.append(Spacer(1, 12))
         contenido.append(Paragraph("Sistema de Alertas Temprana - Control Escolar", estilo_celda))
         doc.build(contenido)
-        messagebox.showinfo("Glosario", f"Glosario bilingue guardado en:\n{ruta}")
+        messagebox.showinfo(TITULO, f"Glosario bilingue guardado en:\n{ruta}")
     except Exception as e:
-        messagebox.showerror("Error PDF", f"Instala reportlab:\npip install reportlab\n\nError: {e}")
+        messagebox.showerror(TITULO, f"Instala reportlab:\npip install reportlab\n\nError: {e}")
+
 
 def descargar_csv():
     ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")], initialfile="reporte_asistencias.csv")
@@ -300,23 +301,24 @@ def descargar_csv():
 class Login:
     def __init__(self, root):
         self.root = root
-        self.root.title("Sistema de alertas temprana :)")
+        self.root.title(TITULO)
         self.root.state('zoomed')
         self.root.configure(bg=C_BG)
-        box = tk.Frame(root, bg=C_SIDE)
-        box.place(relx=0.5, rely=0.5, anchor="center", width=400, height=560)
-        tk.Label(box, text="CONTROL ESCOLAR", font=("Segoe UI Black", 24), bg=C_SIDE, fg="white").pack(pady=(40,5))
-        tk.Label(box, text="", font=("Segoe UI", 11), bg=C_SIDE, fg="#7aa0cc").pack(pady=(0,25))
-        tk.Label(box, text="Usuario:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40)
-        self.u = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat")
-        self.u.pack(fill="x", padx=40, pady=8, ipady=10)
-       
-        tk.Label(box, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
-        self.p = tk.Entry(box, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
-        self.p.pack(fill="x", padx=40, pady=8, ipady=10)
-       
-        tk.Button(box, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), relief="flat", command=self.login).pack(fill="x", padx=40, pady=25, ipady=12)
         
+        box = tk.Frame(root, bg=C_SIDE, highlightthickness=2, highlightbackground="#2a4a6e", highlightcolor="#2a4a6e", bd=0)
+        box.place(relx=0.5, rely=0.5, anchor="center", width=420, height=580)
+        inner = tk.Frame(box, bg=C_SIDE)
+        inner.pack(fill="both", expand=True, padx=6, pady=6)
+        tk.Label(inner, text="CONTROL ESCOLAR", font=("Segoe UI Black", 24), bg=C_SIDE, fg="white").pack(pady=(40,5))
+        tk.Label(inner, text="BIENVENIDO :D", font=("Segoe UI", 11), bg=C_SIDE, fg="#7aa0cc").pack(pady=(0,25))
+        tk.Label(inner, text="Usuario:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40)
+        self.u = tk.Entry(inner, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat")
+        self.u.pack(fill="x", padx=40, pady=8, ipady=10)
+        tk.Label(inner, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
+        self.p = tk.Entry(inner, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
+        self.p.pack(fill="x", padx=40, pady=8, ipady=10)
+        self.btn_login = RBtn(inner, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), command=self.login, width=320, height=50)
+        self.btn_login.pack(pady=25)
     def login(self):
         u = self.u.get().lower().strip()
         p = self.p.get().strip()
