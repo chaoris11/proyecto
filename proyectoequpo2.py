@@ -849,8 +849,8 @@ class App:
             self.tabla_avisos.delete(sel[0])
         btns_aviso = tk.Frame(form, bg="white")
         btns_aviso.grid(row=3, column=0, columnspan=2, sticky="ew", pady=10)
-        tk.Button(btns_aviso, text="Publicar Aviso", bg=C_BTN2, fg="white", font=F_BTN, width=22, command=crear_aviso).pack(side="left", padx=(0, 6), ipady=6)
-        tk.Button(btns_aviso, text="Eliminar Aviso", bg=C_BG2, fg="white", font=F_BTN, width=22, command=eliminar_aviso).pack(side="left", padx=(6, 0), ipady=6)
+        RBtn(btns_aviso, text="Publicar Aviso", bg=C_BTN2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=crear_aviso).pack(side="left", padx=5)
+        RBtn(btns_aviso, text="Eliminar Aviso", bg=C_BG2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=eliminar_aviso).pack(side="left", padx=5)
     def panel_asistencias(self, parent):
         self.encabezado(parent, "Asistencias")
         marco = tk.Frame(parent, bg="white")
@@ -895,13 +895,13 @@ class App:
             btns.pack(side="right", padx=15)
             for txt in ["Asistencia", "Retardo", "Falta", "Justificante"]:
                 tk.Button(btns, text=txt, bg=C_BTN, fg="white", font=("Segoe UI", 11, "bold"), relief="flat", padx=14, pady=8, command=lambda a=alumno, e=txt, l=lbl: marcar(a, e, l)).pack(side="left", padx=4)
-        tk.Button(marco, text="Guardar Asistencias", bg="#1d5aa8", fg="white", font=("Segoe UI", 12, "bold"), width=28, command=lambda: messagebox.showinfo("OK", "Asistencias guardadas en la base de datos")).pack(pady=10, ipady=6)
-        tk.Button(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=("Segoe UI", 12, "bold"), width=28, command=descargar_pdf).pack(pady=5, ipady=6)
+        RBtn(marco, text="Guardar Asistencias", bg="#1d5aa8", fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=lambda: messagebox.showinfo(TITULO, "Asistencias guardadas en la base de datos")).pack(pady=10)
+        RBtn(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=descargar_pdf).pack(pady=5)
     def panel_alumnos_pro(self, parent):
         self.encabezado(parent, "Agregar Alumnos - Solo Director")
         marco = tk.Frame(parent, bg="white")
         marco.pack(fill="both", expand=True, padx=15, pady=10)
-        tk.Button(marco, text="📂 Carga Masiva Alumnos", bg=C_VERDE, fg="white", font=F_BTN, width=28, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0), ipady=6)
+        RBtn(marco, text="📂 Carga Masiva Alumnos", bg=C_VERDE, fg="white", font=F_BTN, width=300, height=34, radius=17, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0))
         form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid")
         form.pack(fill="x", padx=10, pady=10)
         form.grid_columnconfigure(1, weight=1)
@@ -954,8 +954,9 @@ class App:
                 query("DELETE FROM alumno WHERE id_alumno=%s", (aid,))
                 tabla.delete(sel[0])
       
-        tk.Button(btns, text=" Añadir Alumno", bg=C_BTN2, fg="white", font=F_BTN_MENU, width=22, command=agregar).pack(side="left", padx=(0, 6), ipady=6)
-        tk.Button(btns, text=" Dar de Baja", bg=C_BG2, fg="white", font=F_BTN_MENU, width=22, command=baja).pack(side="left", padx=(6, 0), ipady=6)
+        RBtn(btns, text=" Añadir Alumno", bg=C_BTN2, fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=agregar).pack(side="left", padx=5)
+        RBtn(btns, text=" Dar de Baja", bg=C_BG2, fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=baja).pack(side="left", padx=5)
+        RBtn(btns, text="✏️ Editar Alumno", bg="#e67e22", fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=lambda: editar_alu()).pack(side="left", padx=5)
     def panel_incidencias(self, parent):
         self.encabezado(parent, "Incidencias")
         marco = tk.Frame(parent, bg="white")
@@ -1055,9 +1056,9 @@ class App:
                 query("DELETE FROM justificante WHERE id_justificante=%s", (jid,))
                 tabla.delete(sel[0])
       
-        tk.Button(btns, text=" Agregar Imagen", bg=C_BTN2, fg="white", font=F_BTN, width=22, command=abrir).pack(side="left", padx=(0, 6), ipady=6)
-        tk.Button(btns, text=" Guardar", bg=C_SIDE, fg="white", font=F_BTN, width=22, command=guardar).pack(side="left", padx=(6, 0), ipady=6)
-        tk.Button(marco, text="Eliminar Seleccionado", bg=C_BG2, fg="white", font=F_BTN, width=28, command=eliminar).pack(pady=8, ipady=6)
+        RBtn(btns, text=" Agregar Imagen", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=abrir).pack(side="left", padx=5)
+        RBtn(btns, text=" Guardar", bg=C_SIDE, fg="white", font=F_BTN, width=200, height=34, radius=17, command=guardar).pack(side="left", padx=5)
+        RBtn(marco, text="Eliminar Seleccionado", bg=C_BG2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=eliminar).pack(pady=8)
 
 if __name__ == "__main__":
     root = tk.Tk()
