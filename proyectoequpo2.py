@@ -601,9 +601,8 @@ class App:
         self.encabezado(parent, "Control Docentes")
         marco = tk.Frame(parent, bg="white")
         marco.pack(fill="both", expand=True, padx=15, pady=10)
-        tk.Button(marco, text="📂 Carga Masiva Docentes", bg=C_VERDE, fg="white", font=F_BTN, width=28, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0), ipady=6)
-        form = tk.Frame(marco, bg="white")
-        form.pack(fill="x", padx=10, pady=8)
+        RBtn(marco, text="📂 Carga Masiva Docentes", bg=C_VERDE, fg="white", font=F_BTN, width=280, height=34, radius=17, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0))
+        form = tk.Frame(marco, bg="white"); form.pack(fill="x", padx=10, pady=8)
         form.grid_columnconfigure(1, weight=1)
         form.grid_columnconfigure(3, weight=1)
         tk.Label(form, text="Fecha:", font=F_TXT_B, bg="white").grid(row=0, column=0, sticky="w")
@@ -717,53 +716,36 @@ class App:
         mostrar("Asistencias")
     def panel_citatorio(self, parent):
         self.encabezado(parent, "Citatorio")
-        marco = tk.Frame(parent, bg="white")
-        marco.pack(fill="both", expand=True, padx=15, pady=10)
-        form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid")
-        form.pack(fill="x", padx=10, pady=10)
-        form.grid_columnconfigure(1, weight=1)
-        form.grid_columnconfigure(3, weight=1)
+        marco = tk.Frame(parent, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
+        form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid"); form.pack(fill="x", padx=10, pady=10)
+        form.grid_columnconfigure(1, weight=1); form.grid_columnconfigure(3, weight=1)
         tk.Label(form, text="Alumno:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=0, sticky="w", padx=10, pady=8)
-        c_alu = ttk.Combobox(form, values=self.alumnos, font=F_TXT)
-        c_alu.grid(row=0, column=1, sticky="ew", padx=5, ipady=4)
-        c_alu.current(0)
+        c_alu = ttk.Combobox(form, values=self.alumnos, font=F_TXT); c_alu.grid(row=0, column=1, sticky="ew", padx=5, ipady=4); c_alu.current(0)
         tk.Label(form, text="Motivo:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
-        e_motivo = tk.Entry(form, font=F_TXT, bg="white")
-        e_motivo.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
+        e_motivo = tk.Entry(form, font=F_TXT, bg="white"); e_motivo.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Fecha cita mamá/papá:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
-        e_fecha = tk.Entry(form, font=F_TXT, bg="white")
-        e_fecha.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
-        e_fecha.insert(0, datetime.now().strftime("%d/%m/%Y"))
+        e_fecha = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Hora:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
-        e_hora = ttk.Combobox(form, values=["08:00", "09:00", "10:00", "11:00", "12:00"], font=F_TXT)
-        e_hora.grid(row=1, column=3, sticky="ew", padx=5, ipady=3)
-        e_hora.current(0)
+        e_hora = ttk.Combobox(form, values=["08:00", "09:00", "10:00", "11:00", "12:00"], font=F_TXT); e_hora.grid(row=1, column=3, sticky="ew", padx=5, ipady=3); e_hora.current(0)
         tk.Label(form, text="Detalles:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=0, sticky="nw", padx=10, pady=8)
-        txt_obs = tk.Text(form, height=3, font=F_TXT, bg="white")
-        txt_obs.grid(row=2, column=1, columnspan=3, sticky="ew", padx=5, pady=8)
+        txt_obs = tk.Text(form, height=3, font=F_TXT, bg="white"); txt_obs.grid(row=2, column=1, columnspan=3, sticky="ew", padx=5, pady=8)
         tabla = ttk.Treeview(marco, columns=("Alumno", "Motivo", "Fecha", "Hora"), show="headings", height=10)
-        for col in ("Alumno", "Motivo", "Fecha", "Hora"):
-            tabla.heading(col, text=col)
-            tabla.column(col, width=130, anchor="center")
+        for col in ("Alumno", "Motivo", "Fecha", "Hora"): tabla.heading(col, text=col); tabla.column(col, width=130, anchor="center")
         tabla.pack(fill="both", expand=True, padx=10, pady=10)
         def cargar():
-            for i in tabla.get_children():
-                tabla.delete(i)
-            for r in query("SELECT detalles, motivo, fecha_cita, hora FROM itinerario", fetch=True):
-                tabla.insert("", "end", values=r)
+            for i in tabla.get_children(): tabla.delete(i)
+            for r in query("SELECT detalles, motivo, fecha_cita, hora FROM itinerario", fetch=True): tabla.insert("", "end", values=r)
         cargar()
         def agregar():
-            if not e_motivo.get().strip():
-                messagebox.showwarning("Falta", "Pon motivo")
-                return
+            if not e_motivo.get().strip(): messagebox.showwarning(TITULO, "Pon motivo"); return
             nid = query("SELECT IFNULL(MAX(id_itinerario),0)+1 FROM itinerario", fetch=True)[0][0]
             detalles = f"{c_alu.get()} - {txt_obs.get('1.0','end').strip()}"
             query("INSERT INTO itinerario (id_itinerario, motivo, fecha_cita, hora, detalles) VALUES (%s,%s,%s,%s,%s)", (nid, e_motivo.get(), e_fecha.get(), e_hora.get(), detalles))
-            cargar()
-            btns_cita = tk.Frame(marco, bg="white"); btns_cita.pack(pady=10)
-            RBtn(btns_cita, text="Crear Citatorio", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=agregar).pack(side="left", padx=5)
-            RBtn(btns_cita, text="✏️ Editar", bg="#e67e22", fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: editar_cita()).pack(side="left", padx=5)
-            RBtn(btns_cita, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: eliminar_cita()).pack(side="left", padx=5)
+            cargar(); e_motivo.delete(0, tk.END); txt_obs.delete("1.0", "end")
+        btns_cita = tk.Frame(marco, bg="white"); btns_cita.pack(pady=10)
+        RBtn(btns_cita, text="Crear Citatorio", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=agregar).pack(side="left", padx=5)
+        RBtn(btns_cita, text="✏️ Editar", bg="#e67e22", fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: editar_cita()).pack(side="left", padx=5)
+        RBtn(btns_cita, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: eliminar_cita()).pack(side="left", padx=5)
         def eliminar_cita():
             sel = tabla.selection()
             if not sel:
@@ -853,48 +835,38 @@ class App:
         RBtn(btns_aviso, text="Eliminar Aviso", bg=C_BG2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=eliminar_aviso).pack(side="left", padx=5)
     def panel_asistencias(self, parent):
         self.encabezado(parent, "Asistencias")
-        marco = tk.Frame(parent, bg="white")
-        marco.pack(fill="both", expand=True, padx=15, pady=10)
-        top = tk.Frame(marco, bg="#e8eef7")
-        top.pack(fill="x", padx=10, pady=10)
-        self.lbl_hora = tk.Label(top, text="", font=F_SUB, bg="#e8eef7", fg=C_BG)
-        self.lbl_hora.pack(side="left", padx=10, pady=10)
-        def actualizar_hora():
-            ahora = datetime.now().strftime("%d/%m/%Y %H:%M")
-            self.lbl_hora.config(text=f"{self.grupo} | Hora: {ahora}")
-            self.root.after(1000, actualizar_hora)
-        actualizar_hora()
-        cont = tk.Frame(marco, bg="white")
-        cont.pack(fill="both", expand=True)
-        canvas = tk.Canvas(cont, bg="white", highlightthickness=0)
-        sb = ttk.Scrollbar(cont, orient="vertical", command=canvas.yview)
-        inner = tk.Frame(canvas, bg="white")
-        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.configure(yscrollcommand=sb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
+        marco = tk.Frame(parent, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
+        top = tk.Frame(marco, bg="#e8eef7"); top.pack(fill="x", padx=10, pady=10)
+        self.lbl_hora = tk.Label(top, text="", font=F_SUB, bg="#e8eef7", fg=C_BG); self.lbl_hora.pack(side="left", padx=10, pady=10)
+        fila_fecha = tk.Frame(marco, bg="white"); fila_fecha.pack(fill="x", padx=10, pady=10)
+        tk.Label(fila_fecha, text=f"{self.grupo} | Fecha:", font=F_TXT_B, bg="white").pack(side="left", padx=5)
+        self.e_fecha = DateEntry(fila_fecha, font=F_TXT, bg="#eef3fa", width=15, date_pattern="dd/mm/yyyy", background="#1a3a5e", foreground="white")
+        self.e_fecha.pack(side="left", padx=5)
+        tk.Label(fila_fecha, text="Hora:", font=F_TXT_B, bg="white").pack(side="left", padx=5)
+        self.e_hora = tk.Entry(fila_fecha, font=F_TXT, bg="#eef3fa", width=8); self.e_hora.pack(side="left", padx=5)
+        self.e_hora.insert(0, datetime.now().strftime("%H:%M"))
+        cont = tk.Frame(marco, bg="white"); cont.pack(fill="both", expand=True)
+        canvas = tk.Canvas(cont, bg="white", highlightthickness=0); sb = ttk.Scrollbar(cont, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg="white"); inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=inner, anchor="nw"); canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True); sb.pack(side="right", fill="y")
         for alumno in self.alumnos:
-            row = tk.Frame(inner, bg="#f2f6fa", bd=1, relief="solid")
-            row.pack(fill="x", pady=8, ipady=14, padx=10)
+            row = tk.Frame(inner, bg="#f2f6fa", bd=1, relief="solid"); row.pack(fill="x", pady=8, ipady=14, padx=10)
             tk.Label(row, text=alumno, font=("Segoe UI", 13, "bold"), bg="#f2f6fa", fg=C_BG, width=22, anchor="w").pack(side="left", padx=15)
-            lbl = tk.Label(row, text="Sin marcar", font=("Segoe UI", 11), bg="#f2f6fa", fg="gray", width=18)
-            lbl.pack(side="left")
+            lbl = tk.Label(row, text="Sin marcar", font=("Segoe UI", 11), bg="#f2f6fa", fg="gray", width=18); lbl.pack(side="left")
             def marcar(a, e, l):
                 l.config(text=e, fg=C_SIDE, font=F_TXT_B)
+                fecha_sel = self.e_fecha.get().strip() + " " + self.e_hora.get().strip()
                 nid = query("SELECT IFNULL(MAX(id_registro),0)+1 FROM asistencia", fetch=True)[0][0]
-                query("INSERT INTO asistencia (id_registro, tipo, fecha_hora, detalle) VALUES (%s,%s,%s,%s)", (nid, e, datetime.now().strftime("%d/%m %H:%M"), f"{a} - {e}"))
-                self.contador[e] += 1
-                self.actualizar_cards_doc()
+                query("INSERT INTO asistencia (id_registro, tipo, fecha_hora, detalle) VALUES (%s,%s,%s,%s)", (nid, e, fecha_sel, f"{a} - {e}"))
+                self.contador[e] += 1; self.actualizar_cards_doc()
                 if e == "Falta":
                     alertas, conteo = revisar_alertas()
                     for al in alertas:
-                        if a in al:
-                            messagebox.showwarning("⚠ ALERTA +3 FALTAS", f"{a} ya tiene 3 o más faltas.\nSe debe citar a sus padres.")
-            btns = tk.Frame(row, bg="#f2f6fa")
-            btns.pack(side="right", padx=15)
+                        if a in al: messagebox.showwarning(TITULO, f"{a} ya tiene 3 o más faltas.\nSe debe citar a sus padres.")
+            btns = tk.Frame(row, bg="#f2f6fa"); btns.pack(side="right", padx=15)
             for txt in ["Asistencia", "Retardo", "Falta", "Justificante"]:
-                tk.Button(btns, text=txt, bg=C_BTN, fg="white", font=("Segoe UI", 11, "bold"), relief="flat", padx=14, pady=8, command=lambda a=alumno, e=txt, l=lbl: marcar(a, e, l)).pack(side="left", padx=4)
+                RBtn(btns, text=txt, bg=C_BTN, fg="white", font=("Segoe UI", 11, "bold"), width=130, height=30, radius=15, command=lambda a=alumno, e=txt, l=lbl: marcar(a, e, l)).pack(side="left", padx=4)
         RBtn(marco, text="Guardar Asistencias", bg="#1d5aa8", fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=lambda: messagebox.showinfo(TITULO, "Asistencias guardadas en la base de datos")).pack(pady=10)
         RBtn(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=descargar_pdf).pack(pady=5)
     def panel_alumnos_pro(self, parent):
@@ -902,105 +874,124 @@ class App:
         marco = tk.Frame(parent, bg="white")
         marco.pack(fill="both", expand=True, padx=15, pady=10)
         RBtn(marco, text="📂 Carga Masiva Alumnos", bg=C_VERDE, fg="white", font=F_BTN, width=300, height=34, radius=17, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0))
-        form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid")
-        form.pack(fill="x", padx=10, pady=10)
-        form.grid_columnconfigure(1, weight=1)
-        form.grid_columnconfigure(3, weight=1)
+        form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid"); form.pack(fill="x", padx=10, pady=10)
+        form.grid_columnconfigure(1, weight=1); form.grid_columnconfigure(3, weight=1)
         tk.Label(form, text="Nombre:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=0, sticky="w", padx=10, pady=8)
-        e_nombre = tk.Entry(form, font=F_TXT, bg="white")
-        e_nombre.grid(row=0, column=1, sticky="ew", padx=5, ipady=6)
-        tk.Label(form, text="Curp:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
-        e_mat = tk.Entry(form, font=F_TXT, bg="white")
-        e_mat.grid(row=0, column=3, sticky="ew", padx=5, ipady=6)
+        e_nombre = tk.Entry(form, font=F_TXT, bg="white"); e_nombre.grid(row=0, column=1, sticky="ew", padx=5, ipady=6)
+        tk.Label(form, text="Fecha:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
+        e_fecha_alu = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha_alu.grid(row=0, column=3, sticky="ew", padx=5, ipady=6)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
-        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT)
-        e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
-        e_grupo.current(0)
+        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4); e_grupo.current(0)
         tk.Label(form, text="Tutor:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
-        e_tutor = tk.Entry(form, font=F_TXT, bg="white")
-        e_tutor.grid(row=1, column=3, sticky="ew", padx=5, ipady=6)
-        tabla = ttk.Treeview(marco, columns=("ID", "Nombre", "Curp", "Grupo", "Tutor"), show="headings", height=12)
-        for col in ("ID", "Nombre", "Curp", "Grupo", "Tutor"):
-            tabla.heading(col, text=col)
-            tabla.column(col, width=140, anchor="center")
+        e_tutor = tk.Entry(form, font=F_TXT, bg="white"); e_tutor.grid(row=1, column=3, sticky="ew", padx=5, ipady=6)
+        tabla = ttk.Treeview(marco, columns=("ID", "Nombre", "Fecha", "Grupo", "Tutor"), show="headings", height=12)
+        for col in ("ID", "Nombre", "Fecha", "Grupo", "Tutor"): tabla.heading(col, text=col); tabla.column(col, width=140, anchor="center")
         tabla.pack(fill="both", expand=True, padx=10, pady=10)
         def cargar():
             for i in tabla.get_children():
                 tabla.delete(i)
-            for r in query("SELECT id_alumno, nombre, curp, grupo, tutor FROM alumno", fetch=True):
-                tabla.insert("", "end", values=r)
+            for r in query("SELECT id_alumno, nombre, grupo, tutor FROM alumno", fetch=True):
+                tabla.insert("", "end", values=(r[0], r[1], "", r[2], r[3]))
         cargar()
-        btns = tk.Frame(marco, bg="white")
-        btns.pack(fill="x", padx=10, pady=8)
+        btns = tk.Frame(marco, bg="white"); btns.pack(fill="x", padx=10, pady=8)
         def agregar():
             n = e_nombre.get().strip()
-            if not n:
-                messagebox.showwarning("Falta", "Pon nombre")
-                return
+            if not n: messagebox.showwarning(TITULO, "Pon nombre"); return
             nid = query("SELECT IFNULL(MAX(id_alumno),0)+1 FROM alumno", fetch=True)[0][0]
-            query("INSERT INTO alumno (id_alumno, nombre, curp, grupo, tutor) VALUES (%s,%s,%s,%s,%s)", (nid, n, e_mat.get(), e_grupo.get(), e_tutor.get()))
-            self.alumnos.append(n)
-            cargar()
+            query("INSERT INTO alumno (id_alumno, nombre, grupo, tutor) VALUES (%s,%s,%s,%s)", (nid, n, e_grupo.get(), e_tutor.get()))
+            tabla.insert("", "end", values=(nid, n, e_fecha_alu.get(), e_grupo.get(), e_tutor.get()))
             e_nombre.delete(0, tk.END)
-            e_mat.delete(0, tk.END)
-            e_tutor.delete(0, tk.END)
         def baja():
             sel = tabla.selection()
-            if not sel:
-                messagebox.showwarning("Selecciona", "Selecciona un alumno")
-                return
-            if messagebox.askyesno("Baja", "¿Dar de baja?"):
+            if not sel: messagebox.showwarning(TITULO, "Selecciona un alumno"); return
+            if messagebox.askyesno(TITULO, "¿Dar de baja?"):
                 aid = tabla.item(sel[0], "values")[0]
-                query("DELETE FROM alumno WHERE id_alumno=%s", (aid,))
-                tabla.delete(sel[0])
-      
+                query("DELETE FROM alumno WHERE id_alumno=%s", (aid,)); tabla.delete(sel[0])
         RBtn(btns, text=" Añadir Alumno", bg=C_BTN2, fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=agregar).pack(side="left", padx=5)
         RBtn(btns, text=" Dar de Baja", bg=C_BG2, fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=baja).pack(side="left", padx=5)
         RBtn(btns, text="✏️ Editar Alumno", bg="#e67e22", fg="white", font=F_BTN_MENU, width=220, height=34, radius=17, command=lambda: editar_alu()).pack(side="left", padx=5)
+        def editar_alu():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un alumno para editar"); return
+            vals = tabla.item(sel[0], "values")
+            win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
+            tk.Label(win, text="Editar Alumno", font=F_SUB, bg="white").pack(pady=10)
+            tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
+            tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            tk.Label(win, text="Tutor:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_t = tk.Entry(win, font=F_TXT); e_t.pack(fill="x", padx=20, pady=5); e_t.insert(0, vals[4])
+            def guardar_edit_alu():
+                query("UPDATE alumno SET nombre=%s, grupo=%s, tutor=%s WHERE id_alumno=%s", (e_n.get(), e_g.get(), e_t.get(), vals[0]))
+                cargar(); win.destroy()
+                messagebox.showinfo(TITULO, "Alumno actualizado")
+            RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit_alu).pack(pady=15)
     def panel_incidencias(self, parent):
         self.encabezado(parent, "Incidencias")
-        marco = tk.Frame(parent, bg="white")
-        marco.pack(fill="both", expand=True, padx=15, pady=10)
-        f1 = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid")
-        f1.pack(fill="x", padx=10, pady=10)
+        marco = tk.Frame(parent, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
+        f1 = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid"); f1.pack(fill="x", padx=10, pady=10)
         tk.Label(f1, text="Situación / Descripción:", font=F_TXT_B, bg="#eef3fa", fg=C_BG, anchor="w").pack(fill="x", padx=10, pady=(10, 2))
-        c_alu = ttk.Combobox(f1, values=self.alumnos, font=F_TXT, state="readonly")
-        c_alu.pack(fill="x", padx=10, pady=5, ipady=4)
-        c_alu.current(0)
+        c_alu = ttk.Combobox(f1, values=self.alumnos, font=F_TXT, state="readonly"); c_alu.pack(fill="x", padx=10, pady=5, ipady=4); c_alu.current(0)
         var = tk.StringVar(value="Leve")
-        fr = tk.Frame(f1, bg="#eef3fa")
-        fr.pack(fill="x", padx=10, pady=5)
+        fr = tk.Frame(f1, bg="#eef3fa"); fr.pack(fill="x", padx=10, pady=5)
         tk.Radiobutton(fr, text="Leve", variable=var, value="Leve", bg="#eef3fa").pack(side="left")
         tk.Radiobutton(fr, text="Grave", variable=var, value="Grave", bg="#eef3fa", fg=C_SIDE, font=F_TXT_B).pack(side="left")
-        txt = tk.Text(f1, height=3, font=F_TXT, bg="white")
-        txt.pack(fill="x", padx=10, pady=8)
-        btn_f = tk.Frame(f1, bg="#eef3fa")
-        btn_f.pack(fill="x", padx=10, pady=5)
-        f2 = tk.Frame(marco, bg="white", bd=1, relief="solid")
-        f2.pack(fill="both", expand=True, padx=10, pady=10)
+        txt = tk.Text(f1, height=3, font=F_TXT, bg="white"); txt.pack(fill="x", padx=10, pady=8)
+        fila_inc = tk.Frame(f1, bg="#eef3fa"); fila_inc.pack(fill="x", padx=10, pady=5)
+        tk.Label(fila_inc, text="Fecha de incidencia:", font=F_TXT_B, bg="#eef3fa").pack(side="left", padx=5)
+        e_fecha_inc = DateEntry(fila_inc, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy", width=15); e_fecha_inc.pack(side="left", padx=5)
+        tk.Label(fila_inc, text="Hora:", font=F_TXT_B, bg="#eef3fa").pack(side="left", padx=5)
+        e_hora_inc = tk.Entry(fila_inc, font=F_TXT, bg="white", width=8); e_hora_inc.pack(side="left", padx=5); e_hora_inc.insert(0, datetime.now().strftime("%H:%M"))
+        btn_f = tk.Frame(f1, bg="#eef3fa"); btn_f.pack(fill="x", padx=10, pady=5)
+        f2 = tk.Frame(marco, bg="white", bd=1, relief="solid"); f2.pack(fill="both", expand=True, padx=10, pady=10)
         tk.Label(f2, text="Incidencias", font=F_SUB, bg="white", fg=C_BG, anchor="w").pack(fill="x", padx=10, pady=8)
         cols = ("ID", "Alumno", "Tipo", "Descripción", "Fecha")
         tabla = ttk.Treeview(f2, columns=cols, show="headings", height=8)
-        for col in cols:
-            tabla.heading(col, text=col)
-            tabla.column(col, width=130, anchor="center")
+        for col in cols: tabla.heading(col, text=col); tabla.column(col, width=130, anchor="center")
         tabla.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         def cargar():
-            for i in tabla.get_children():
-                tabla.delete(i)
+            for i in tabla.get_children(): tabla.delete(i)
             for r in query("SELECT id_incidencia, descripcion, tipo, fecha FROM incidencia", fetch=True):
                 tabla.insert("", "end", values=(r[0], r[1], r[2], r[1], r[3]))
         cargar()
         def guardar():
             causa = txt.get("1.0", "end").strip()
             if not causa: return
-            fecha = datetime.now().strftime("%d/%m %H:%M")
+            fecha = e_fecha_inc.get().strip() + " " + e_hora_inc.get().strip()
             nid = query("SELECT IFNULL(MAX(id_incidencia),0)+1 FROM incidencia", fetch=True)[0][0]
             desc = f"{c_alu.get()} - {causa}"
             query("INSERT INTO incidencia (id_incidencia, tipo, descripcion, fecha) VALUES (%s,%s,%s,%s)", (nid, var.get(), desc, fecha))
-            cargar()
-            txt.delete("1.0", "end")
-        tk.Button(btn_f, text="Enviar Incidencia", bg=C_SIDE, fg="white", font=F_BTN, width=28, command=guardar).pack(pady=4, ipady=6)
+            cargar(); txt.delete("1.0", "end")
+        def eliminar_inc():
+            sel = tabla.selection()
+            if not sel: messagebox.showwarning(TITULO, "Selecciona una incidencia"); return
+            iid = tabla.item(sel[0], "values")[0]
+            if messagebox.askyesno(TITULO, "¿Eliminar esta incidencia?"):
+                query("DELETE FROM incidencia WHERE id_incidencia=%s", (iid,)); tabla.delete(sel[0])
+        def editar_inc():
+            sel = tabla.selection()
+            if not sel: messagebox.showwarning(TITULO, "Selecciona una incidencia para editar"); return
+            vals = tabla.item(sel[0], "values")
+            iid, desc_old, tipo_old, fecha_old = vals[0], vals[3], vals[2], vals[4]
+            win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
+            tk.Label(win, text="Editar Incidencia", font=F_SUB, bg="white").pack(pady=10)
+            tk.Label(win, text="Tipo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_tipo = ttk.Combobox(win, values=["Leve", "Grave"], font=F_TXT); e_tipo.pack(fill="x", padx=20, pady=5); e_tipo.set(tipo_old)
+            tk.Label(win, text="Descripción:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_desc = tk.Text(win, height=4, font=F_TXT); e_desc.pack(fill="x", padx=20, pady=5); e_desc.insert("1.0", desc_old)
+            tk.Label(win, text="Fecha:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_f = tk.Entry(win, font=F_TXT); e_f.pack(fill="x", padx=20, pady=5); e_f.insert(0, fecha_old)
+            def guardar_edit():
+                nuevo_desc = e_desc.get("1.0", "end").strip()
+                query("UPDATE incidencia SET tipo=%s, descripcion=%s, fecha=%s WHERE id_incidencia=%s", (e_tipo.get(), nuevo_desc, e_f.get(), iid))
+                cargar(); win.destroy()
+                messagebox.showinfo(TITULO, "Incidencia actualizada")
+            RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit).pack(pady=15)
+        RBtn(btn_f, text="Enviar Incidencia", bg=C_SIDE, fg="white", font=F_BTN, width=220, height=34, radius=17, command=guardar).pack(side="left", padx=5, pady=4)
+        RBtn(btn_f, text="✏️ Editar", bg="#e67e22", fg="white", font=F_BTN, width=150, height=34, radius=17, command=editar_inc).pack(side="left", padx=5, pady=4)
+        RBtn(btn_f, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=eliminar_inc).pack(side="left", padx=5, pady=4)
     def panel_justificante(self, parent):
         self.encabezado(parent, "Justificantes")
         marco = tk.Frame(parent, bg="white")
@@ -1044,11 +1035,7 @@ class App:
             img = self.lbl_ruta.cget('text') if "Imagen:" in self.lbl_ruta.cget('text') else "Sin imagen"
             nid = query("SELECT IFNULL(MAX(id_justificante),0)+1 FROM justificante", fetch=True)[0][0]
             query("INSERT INTO justificante (id_justificante, motivo, imagen, fecha) VALUES (%s,%s,%s,%s)", (nid, f"{c_alu.get()} - {m}", img, fecha))
-            self.contador["Justificante"] += 1
-            cargar()
-            txt.delete("1.0", "end")
-            self.lbl_ruta.config(text="Sin imagen")
-            self.actualizar_cards_doc()
+            self.contador["Justificante"] += 1; cargar(); txt.delete("1.0", "end"); self.lbl_ruta.config(text="Sin imagen"); self.actualizar_cards_doc()
         def eliminar():
             sel = tabla.selection()
             if sel:
