@@ -760,9 +760,38 @@ class App:
             detalles = f"{c_alu.get()} - {txt_obs.get('1.0','end').strip()}"
             query("INSERT INTO itinerario (id_itinerario, motivo, fecha_cita, hora, detalles) VALUES (%s,%s,%s,%s,%s)", (nid, e_motivo.get(), e_fecha.get(), e_hora.get(), detalles))
             cargar()
-            e_motivo.delete(0, tk.END)
-            txt_obs.delete("1.0", "end")
-        tk.Button(marco, text="Crear Citatorio", bg=C_BTN2, fg="white", font=F_BTN, width=28, command=agregar).pack(pady=10, ipady=6)
+            btns_cita = tk.Frame(marco, bg="white"); btns_cita.pack(pady=10)
+            RBtn(btns_cita, text="Crear Citatorio", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=agregar).pack(side="left", padx=5)
+            RBtn(btns_cita, text="✏️ Editar", bg="#e67e22", fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: editar_cita()).pack(side="left", padx=5)
+            RBtn(btns_cita, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: eliminar_cita()).pack(side="left", padx=5)
+        def eliminar_cita():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un citatorio"); return
+            vals = tabla.item(sel[0], "values")
+            if messagebox.askyesno(TITULO, "¿Eliminar este citatorio?"):
+                query("DELETE FROM itinerario WHERE motivo=%s AND fecha_cita=%s AND hora=%s", (vals[1], vals[2], vals[3]))
+                tabla.delete(sel[0])
+        def editar_cita():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un citatorio para editar"); return
+            vals = tabla.item(sel[0], "values")
+            win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
+            tk.Label(win, text="Editar Citatorio", font=F_SUB, bg="white").pack(pady=10)
+            tk.Label(win, text="Motivo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_m = tk.Entry(win, font=F_TXT); e_m.pack(fill="x", padx=20, pady=5); e_m.insert(0, vals[1])
+            tk.Label(win, text="Fecha:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_f = tk.Entry(win, font=F_TXT); e_f.pack(fill="x", padx=20, pady=5); e_f.insert(0, vals[2])
+            tk.Label(win, text="Hora:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_h = tk.Entry(win, font=F_TXT); e_h.pack(fill="x", padx=20, pady=5); e_h.insert(0, vals[3])
+            tk.Label(win, text="Detalles / Alumno:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
+            e_d = tk.Text(win, height=3, font=F_TXT); e_d.pack(fill="x", padx=20, pady=5); e_d.insert("1.0", vals[0])
+            def guardar_edit_cita():
+                query("UPDATE itinerario SET motivo=%s, fecha_cita=%s, hora=%s, detalles=%s WHERE motivo=%s AND fecha_cita=%s AND hora=%s", (e_m.get(), e_f.get(), e_h.get(), e_d.get("1.0","end").strip(), vals[1], vals[2], vals[3]))
+                cargar(); win.destroy()
+                messagebox.showinfo(TITULO, "Citatorio actualizado")
+            RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit_cita).pack(pady=15)
     def panel_avisos_director(self, parent):
         self.encabezado(parent, "Avisos")
         self.f_crear = tk.Frame(parent, bg="white")
