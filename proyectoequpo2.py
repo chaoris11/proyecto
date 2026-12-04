@@ -29,10 +29,9 @@ INSERT INTO alumno (id_alumno, nombre, curp, grupo, tutor) VALUES
 CREATE TABLE IF NOT EXISTS docente (
     id_docente INT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
-    materia VARCHAR(50),
     grupo VARCHAR(20)
 );
-INSERT INTO docente (id_docente, nombre, materia, grupo) VALUES
+INSERT INTO docente (id_docente, nombre, grupo) VALUES
 (1, 'Panchito', 'Español', 'Grupo 1'),
 (2, 'Maestra Ana', 'Matemáticas', 'Grupo 2');
 
@@ -489,7 +488,7 @@ class App:
         marco.pack(fill="both", expand=True, padx=15, pady=10)
         tk.Label(marco, text="Sube un archivo para dar de alta muchos a la vez", font=F_SUB, bg="white").pack(padx=10, pady=10, anchor="w")
         tk.Label(marco, text="Formato ALUMNOS nombre,curp,grupo,tutor  (sin encabezado, uno por línea)", font=F_TXT, bg="white").pack(padx=10, anchor="w")
-        tk.Label(marco, text="Formato DOCENTES nombre,materia,grupo", font=F_TXT, bg="white").pack(padx=10, anchor="w")
+        tk.Label(marco, text="Formato DOCENTES nombre,grupo", font=F_TXT, bg="white").pack(padx=10, anchor="w")
         tk.Label(marco, text="Ejemplo alumnos.csv:\nJuan Perez,XXXX,Grupo 1,Mamá Juan\nMaria Lopez,XXXX,Grupo 1,Papá Maria", font=F_TXT, bg="#eef3fa").pack(fill="x", padx=10, pady=10)
         def cargar_alumnos_csv():
             ruta = filedialog.askopenfilename(filetypes=[("CSV", "*.csv")])
@@ -511,7 +510,7 @@ class App:
                 for fila in csv.reader(f):
                     if len(fila) < 3: continue
                     nid = query("SELECT IFNULL(MAX(id_docente),0)+1 FROM docente", fetch=True)[0][0]
-                    query("INSERT INTO docente (id_docente, nombre, materia, grupo) VALUES (%s,%s,%s,%s)", (nid, fila[0].strip(), fila[1].strip(), fila[2].strip()))
+                    query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s,%s)", (nid, fila[0].strip(), fila[1].strip(), fila[2].strip()))
                     cont += 1
             messagebox.showinfo(TITULO, f"Se cargaron {cont} docentes")
         RBtn(marco, text="📂 Cargar Alumnos", bg=C_BTN2, fg="white", font=F_BTN_MENU, width=300, height=34, radius=17, command=cargar_alumnos_csv).pack(pady=8)
@@ -641,14 +640,11 @@ class App:
         tk.Label(form, text="Nombre:", font=F_TXT_B, bg="white").grid(row=0, column=2, sticky="w", padx=(15, 0))
         e_nombre = tk.Entry(form, font=F_TXT, bg="#eef3fa")
         e_nombre.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
-        tk.Label(form, text="Materia:", font=F_TXT_B, bg="white").grid(row=1, column=0, sticky="w", pady=4)
-        e_materia = tk.Entry(form, font=F_TXT, bg="#eef3fa")
-        e_materia.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="white").grid(row=1, column=2, sticky="w", padx=(15, 0))
         e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT)
         e_grupo.grid(row=1, column=3, sticky="ew", padx=5, ipady=3)
         e_grupo.current(0)
-        cols = ("ID", "Nombre", "Materia", "Grupo")
+        cols = ("ID", "Nombre", "Grupo")
         tabla = ttk.Treeview(marco, columns=cols, show="headings", height=12)
         for col in cols:
             tabla.heading(col, text=col)
@@ -657,7 +653,7 @@ class App:
         def cargar():
             for i in tabla.get_children():
                 tabla.delete(i)
-            for r in query("SELECT id_docente, nombre, materia, grupo FROM docente", fetch=True):
+            for r in query("SELECT id_docente, nombre, grupo FROM docente", fetch=True):
                 tabla.insert("", "end", values=r)
         cargar()
         btns = tk.Frame(marco, bg="white")
@@ -666,10 +662,10 @@ class App:
             n = e_nombre.get().strip()
             if not n: return
             nid = query("SELECT IFNULL(MAX(id_docente),0)+1 FROM docente", fetch=True)[0][0]
-            query("INSERT INTO docente (id_docente, nombre, materia, grupo) VALUES (%s,%s,%s,%s)", (nid, n, e_materia.get(), e_grupo.get()))
+            query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s,%s)", (nid, n, e_grupo.get()))
             cargar()
             e_nombre.delete(0, tk.END)
-            e_materia.delete(0, tk.END)
+          
         def eliminar():
             sel = tabla.selection()
             if not sel:
@@ -691,12 +687,10 @@ class App:
             tk.Label(win, text="Editar Docente", font=F_SUB, bg="white").pack(pady=10)
             tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
-            tk.Label(win, text="Materia:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_m = tk.Entry(win, font=F_TXT); e_m.pack(fill="x", padx=20, pady=5); e_m.insert(0, vals[2])
             tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
             def guardar_edit_doc():
-                query("UPDATE docente SET nombre=%s, materia=%s, grupo=%s WHERE id_docente=%s", (e_n.get(), e_m.get(), e_g.get(), vals[0]))
+                query("UPDATE docente SET nombre=%s, grupo=%s WHERE id_docente=%s", (e_n.get(), e_g.get(), vals[0]))
                 cargar(); win.destroy()
                 messagebox.showinfo(TITULO, "Docente actualizado")
             RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit_doc).pack(pady=15)
