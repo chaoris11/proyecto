@@ -87,6 +87,7 @@ import mysql.connector
 import csv
 import os
 from tkcalendar import DateEntry
+from PIL import Image, ImageDraw, ImageTk
 
 HOST_SERVIDOR = "localhost"
 DB_CONFIG = {
@@ -117,20 +118,42 @@ class RoundedButton(tk.Canvas):
         except:
             bg_padre = "#0a1f3a"
         super().__init__(parent, width=width, height=height, bg=bg_padre, highlightthickness=0, bd=0, **kw)
-        self._bg = bg; self._fg = fg; self._cmd = command; self._txt = text; self._font = font
-        self._bw = width; self._bh = height; self._r = radius
+        self._bg = bg; self._fg = fg; self._cmd = command; self._txt = text
+        self._font = font; self._bw = width; self._bh = height; self._r = radius
         self.bind("<Button-1>", lambda e: self._cmd() if self._cmd else None)
         self.bind("<Enter>", lambda e: self.config(cursor="hand2"))
         self._dibujar_boton()
+
+    def _puntos_redondeados(self, x1, y1, x2, y2, r):
+        import math
+        puntos = []
+        # Esquina superior izquierda: centro (x1+r, y1+r)
+        for a in range(180, 271, 5):
+            rad = math.radians(a)
+            puntos.append(x1 + r + r * math.cos(rad))
+            puntos.append(y1 + r + r * math.sin(rad))
+        # Esquina superior derecha: centro (x2-r, y1+r)
+        for a in range(270, 361, 5):
+            rad = math.radians(a)
+            puntos.append(x2 - r + r * math.cos(rad))
+            puntos.append(y1 + r + r * math.sin(rad))
+        # Esquina inferior derecha: centro (x2-r, y2-r)
+        for a in range(0, 91, 5):
+            rad = math.radians(a)
+            puntos.append(x2 - r + r * math.cos(rad))
+            puntos.append(y2 - r + r * math.sin(rad))
+        # Esquina inferior izquierda: centro (x1+r, y2-r)
+        for a in range(90, 181, 5):
+            rad = math.radians(a)
+            puntos.append(x1 + r + r * math.cos(rad))
+            puntos.append(y2 - r + r * math.sin(rad))
+        return puntos
+
     def _dibujar_boton(self):
         self.delete("all")
-        x1, y1, x2, y2, r = 1, 1, self._bw-1, self._bh-1, self._r
-        self.create_oval(x1, y1, x1+2*r, y1+2*r, fill=self._bg, outline=self._bg)
-        self.create_oval(x2-2*r, y1, x2, y1+2*r, fill=self._bg, outline=self._bg)
-        self.create_oval(x1, y2-2*r, x1+2*r, y2, fill=self._bg, outline=self._bg)
-        self.create_oval(x2-2*r, y2-2*r, x2, y2, fill=self._bg, outline=self._bg)
-        self.create_rectangle(x1+r, y1, x2-r, y2, fill=self._bg, outline=self._bg)
-        self.create_rectangle(x1, y1+r, x2, y2-r, fill=self._bg, outline=self._bg)
+        # Le dejamos 1px de margen para que no se corte la orilla
+        puntos = self._puntos_redondeados(1, 1, self._bw-1, self._bh-1, self._r)
+        self.create_polygon(puntos, fill=self._bg, outline=self._bg, smooth=True, splinesteps=30)
         self.create_text(self._bw//2, self._bh//2, text=self._txt, fill=self._fg, font=self._font)
 
 RBtn = RoundedButton
