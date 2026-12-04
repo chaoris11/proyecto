@@ -127,22 +127,18 @@ class RoundedButton(tk.Canvas):
     def _puntos_redondeados(self, x1, y1, x2, y2, r):
         import math
         puntos = []
-        # Esquina superior izquierda: centro (x1+r, y1+r)
         for a in range(180, 271, 5):
             rad = math.radians(a)
             puntos.append(x1 + r + r * math.cos(rad))
             puntos.append(y1 + r + r * math.sin(rad))
-        # Esquina superior derecha: centro (x2-r, y1+r)
         for a in range(270, 361, 5):
             rad = math.radians(a)
             puntos.append(x2 - r + r * math.cos(rad))
             puntos.append(y1 + r + r * math.sin(rad))
-        # Esquina inferior derecha: centro (x2-r, y2-r)
         for a in range(0, 91, 5):
             rad = math.radians(a)
             puntos.append(x2 - r + r * math.cos(rad))
             puntos.append(y2 - r + r * math.sin(rad))
-        # Esquina inferior izquierda: centro (x1+r, y2-r)
         for a in range(90, 181, 5):
             rad = math.radians(a)
             puntos.append(x1 + r + r * math.cos(rad))
@@ -151,7 +147,6 @@ class RoundedButton(tk.Canvas):
 
     def _dibujar_boton(self):
         self.delete("all")
-        # Le dejamos 1px de margen para que no se corte la orilla
         puntos = self._puntos_redondeados(1, 1, self._bw-1, self._bh-1, self._r)
         self.create_polygon(puntos, fill=self._bg, outline=self._bg, smooth=True, splinesteps=30)
         self.create_text(self._bw//2, self._bh//2, text=self._txt, fill=self._fg, font=self._font)
@@ -650,7 +645,7 @@ class App:
         e_materia = tk.Entry(form, font=F_TXT, bg="#eef3fa")
         e_materia.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="white").grid(row=1, column=2, sticky="w", padx=(15, 0))
-        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT)
+        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT)
         e_grupo.grid(row=1, column=3, sticky="ew", padx=5, ipady=3)
         e_grupo.current(0)
         cols = ("ID", "Nombre", "Materia", "Grupo")
@@ -699,7 +694,7 @@ class App:
             tk.Label(win, text="Materia:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_m = tk.Entry(win, font=F_TXT); e_m.pack(fill="x", padx=20, pady=5); e_m.insert(0, vals[2])
             tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
             def guardar_edit_doc():
                 query("UPDATE docente SET nombre=%s, materia=%s, grupo=%s WHERE id_docente=%s", (e_n.get(), e_m.get(), e_g.get(), vals[0]))
                 cargar(); win.destroy()
@@ -819,7 +814,7 @@ class App:
         form.pack(fill="x", padx=12, pady=10)
         form.grid_columnconfigure(1, weight=1)
         tk.Label(form, text="Dirigido a:", font=F_TXT_B, bg="white").grid(row=0, column=0, sticky="w", pady=4)
-        self.c_destino = ttk.Combobox(form, values=["Todos los docentes", "Grupo 1", "Grupo 2", "Padres"], font=F_TXT)
+        self.c_destino = ttk.Combobox(form, values=["Todos los docentes", "Grupo 1", "Grupo 2","Grupo 4", "Grupo 5", "Grupo 6", "Padres"], font=F_TXT)
         self.c_destino.grid(row=0, column=1, sticky="ew", padx=8, ipady=3)
         self.c_destino.current(0)
         tk.Label(form, text="Asunto:", font=F_TXT_B, bg="white").grid(row=1, column=0, sticky="w", pady=4)
@@ -915,7 +910,7 @@ class App:
         tk.Label(form, text="Fecha:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
         e_fecha_alu = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha_alu.grid(row=0, column=3, sticky="ew", padx=5, ipady=6)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
-        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4); e_grupo.current(0)
+        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3","Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4); e_grupo.current(0)
         tk.Label(form, text="Tutor:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
         e_tutor = tk.Entry(form, font=F_TXT, bg="white"); e_tutor.grid(row=1, column=3, sticky="ew", padx=5, ipady=6)
         tabla = ttk.Treeview(marco, columns=("ID", "Nombre", "Fecha", "Grupo", "Tutor"), show="headings", height=12)
@@ -954,7 +949,7 @@ class App:
             tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
             tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
             tk.Label(win, text="Tutor:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_t = tk.Entry(win, font=F_TXT); e_t.pack(fill="x", padx=20, pady=5); e_t.insert(0, vals[4])
             def guardar_edit_alu():
