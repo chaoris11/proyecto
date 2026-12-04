@@ -315,8 +315,19 @@ class Login:
         self.u = tk.Entry(inner, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat")
         self.u.pack(fill="x", padx=40, pady=8, ipady=10)
         tk.Label(inner, text="Contraseña:", font=F_SUB, bg=C_SIDE, fg="white", anchor="w").pack(fill="x", padx=40, pady=(10,0))
-        self.p = tk.Entry(inner, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
-        self.p.pack(fill="x", padx=40, pady=8, ipady=10)
+        fila_pass = tk.Frame(inner, bg=C_SIDE)
+        fila_pass.pack(fill="x", padx=40, pady=8)
+        self.p = tk.Entry(fila_pass, font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", show="*")
+        self.p.pack(side="left", fill="x", expand=True, ipady=10)
+        self.btn_ojo = tk.Button(fila_pass, text="👁️", font=("Segoe UI", 13), bg=C_CAMPO, fg="white", relief="flat", cursor="hand2")
+        self.btn_ojo.pack(side="right", padx=(5, 0), ipady=4)
+        def mostrar_mientras(event):
+            self.p.config(show="")
+        def tapar_al_soltar(event):
+            self.p.config(show="*")
+
+        self.btn_ojo.bind("<ButtonPress-1>", mostrar_mientras)
+        self.btn_ojo.bind("<ButtonRelease-1>", tapar_al_soltar)
         self.btn_login = RBtn(inner, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), command=self.login, width=320, height=50)
         self.btn_login.pack(pady=25)
     def login(self):
