@@ -388,7 +388,7 @@ class App:
         self.side.grid_propagate(False)
         tk.Label(self.side, text=f"Panel\n{rol.upper()}", font=("Segoe UI Black", 16), bg=C_SIDE, fg="white").pack(pady=18)
         if rol == "Director":
-            mods = [("Inicio", self.inicio_dir), ("Alumnos", self.panel_alumnos_pro), ("Docentes", self.panel_docentes), ("Alertas", self.panel_alertas), ("Historial", self.panel_historial), ("Avisos", self.panel_avisos_director), ("Citatorio", self.panel_citatorio)]
+            mods = [("Inicio", self.inicio_dir), ("Alumnos", self.panel_alumnos_pro), ("Docentes", self.panel_docentes), ("Alertas", self.panel_alertas), ("Historial", self.panel_historial), ("Avisos", self.panel_avisos_director), ("Carta Compromiso", self.panel_citatorio)]
         else:
             mods = [("Inicio", self.inicio_docente), ("Asistencias", self.panel_asistencias), ("Incidencias", self.panel_incidencias), ("Justificantes", self.panel_justificante), ("Alertas", self.panel_alertas)]
         for n, fn in mods:
@@ -737,66 +737,141 @@ class App:
         RBtn(btns, text=" Incidencias", bg="#122e55", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Incidencias")).pack(side="left", padx=4)
         RBtn(btns, text="📄 PDF", bg=C_BTN2, fg="white", font=F_BTN, width=120, height=32, radius=16, command=descargar_pdf).pack(side="left", padx=4)
         mostrar("Asistencias")
+
     def panel_citatorio(self, parent):
-        self.encabezado(parent, "Citatorio")
-        marco = tk.Frame(parent, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
+        self.encabezado(parent, "Carta Compromiso de Acompañamiento Escolar")
+        canvas = tk.Canvas(parent, bg="white", highlightthickness=0)
+        scroll = tk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        scroll_frame = tk.Frame(canvas, bg="white")
+        ventana = canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
+        canvas.bind("<Configure>", lambda e: canvas.itemconfig(ventana, width=e.width))
+        scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-1*(e.delta/120)), "units"))
+        marco = tk.Frame(scroll_frame, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
         form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid"); form.pack(fill="x", padx=10, pady=10)
         form.grid_columnconfigure(1, weight=1); form.grid_columnconfigure(3, weight=1)
+
         tk.Label(form, text="Alumno:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=0, sticky="w", padx=10, pady=8)
         c_alu = ttk.Combobox(form, values=self.alumnos, font=F_TXT); c_alu.grid(row=0, column=1, sticky="ew", padx=5, ipady=4); c_alu.current(0)
-        tk.Label(form, text="Motivo:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
-        e_motivo = tk.Entry(form, font=F_TXT, bg="white"); e_motivo.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
-        tk.Label(form, text="Fecha cita mamá/papá:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
-        e_fecha = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha.grid(row=1, column=1, sticky="ew", padx=5, ipady=4)
-        tk.Label(form, text="Hora:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
-        e_hora = ttk.Combobox(form, values=["08:00", "09:00", "10:00", "11:00", "12:00"], font=F_TXT); e_hora.grid(row=1, column=3, sticky="ew", padx=5, ipady=3); e_hora.current(0)
-        tk.Label(form, text="Detalles:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=0, sticky="nw", padx=10, pady=8)
-        txt_obs = tk.Text(form, height=3, font=F_TXT, bg="white"); txt_obs.grid(row=2, column=1, columnspan=3, sticky="ew", padx=5, pady=8)
-        tabla = ttk.Treeview(marco, columns=("Alumno", "Motivo", "Fecha", "Hora"), show="headings", height=10)
-        for col in ("Alumno", "Motivo", "Fecha", "Hora"): tabla.heading(col, text=col); tabla.column(col, width=130, anchor="center")
+        tk.Label(form, text="Tutor/a (C.):", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
+        e_tutor = tk.Entry(form, font=F_TXT, bg="white"); e_tutor.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
+
+        tk.Label(form, text="Grado:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
+        c_grado = ttk.Combobox(form, values=["1°","2°","3°","4°","5°","6°"], font=F_TXT); c_grado.grid(row=1, column=1, sticky="ew", padx=5, ipady=3); c_grado.current(0)
+        tk.Label(form, text="Grupo:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
+        c_grupo = ttk.Combobox(form, values=["A","B","C","D","E","F"], font=F_TXT); c_grupo.grid(row=1, column=3, sticky="ew", padx=5, ipady=3); c_grupo.current(0)
+
+        tk.Label(form, text="Lugar y fecha:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=0, sticky="w", padx=10, pady=8)
+        e_fecha = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha.grid(row=2, column=1, sticky="ew", padx=5, ipady=4)
+        tk.Label(form, text="Parentesco:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=2, sticky="w", padx=10, pady=8)
+        c_parent = ttk.Combobox(form, values=["Madre","Padre","Tutor/a"], font=F_TXT); c_parent.grid(row=2, column=3, sticky="ew", padx=5, ipady=3); c_parent.current(0)
+
+        tk.Label(form, text="Situación detectada:", font=F_TXT_B, bg="#eef3fa").grid(row=3, column=0, sticky="nw", padx=10, pady=8)
+        checks_frame = tk.Frame(form, bg="#eef3fa"); checks_frame.grid(row=3, column=1, columnspan=3, sticky="w", padx=5, pady=5)
+        v1, v2, v3, v4 = tk.BooleanVar(), tk.BooleanVar(), tk.BooleanVar(), tk.BooleanVar()
+        tk.Checkbutton(checks_frame, text="Inasistencias frecuentes", variable=v1, bg="#eef3fa", font=F_TXT).pack(anchor="w")
+        tk.Checkbutton(checks_frame, text="Retardos ", variable=v2, bg="#eef3fa", font=F_TXT).pack(anchor="w")
+        tk.Checkbutton(checks_frame, text="Incidencia de conducta", variable=v3, bg="#eef3fa", font=F_TXT).pack(anchor="w")
+        tk.Checkbutton(checks_frame, text="Situación de salud o seguimiento especial", variable=v4, bg="#eef3fa", font=F_TXT).pack(anchor="w")
+
+        tk.Label(form, text="Detalles:", font=F_TXT_B, bg="#eef3fa").grid(row=4, column=0, sticky="nw", padx=10, pady=8)
+        txt_obs = tk.Text(form, height=3, font=F_TXT, bg="white"); txt_obs.grid(row=4, column=1, columnspan=3, sticky="ew", padx=5, pady=8)
+
+        tabla = ttk.Treeview(marco, columns=("Alumno","Tutor","Grado","Grupo","Fecha","Situación"), show="headings", height=8)
+        tabla.heading("Alumno", text="Alumno"); tabla.column("Alumno", width=150, anchor="center")
+        tabla.heading("Tutor", text="Tutor"); tabla.column("Tutor", width=150, anchor="center")
+        tabla.heading("Grado", text="Grado"); tabla.column("Grado", width=70, anchor="center")
+        tabla.heading("Grupo", text="Grupo"); tabla.column("Grupo", width=70, anchor="center")
+        tabla.heading("Fecha", text="Fecha"); tabla.column("Fecha", width=100, anchor="center")
+        tabla.heading("Situación", text="Situación"); tabla.column("Situación", width=200, anchor="center")
         tabla.pack(fill="both", expand=True, padx=10, pady=10)
+
+        def get_situacion():
+            s=[]
+            if v1.get(): s.append("Inasistencias frecuentes")
+            if v2.get(): s.append("Retardos reiterados")
+            if v3.get(): s.append("Incidencia de convivencia / conducta")
+            if v4.get(): s.append("Situación de salud o seguimiento especial")
+            return ", ".join(s) if s else "Sin especificar"
+
         def cargar():
             for i in tabla.get_children(): tabla.delete(i)
-            for r in query("SELECT detalles, motivo, fecha_cita, hora FROM itinerario", fetch=True): tabla.insert("", "end", values=r)
+            for r in query("SELECT detalles, motivo, fecha_cita, hora FROM itinerario", fetch=True):
+                detalles, situ, fecha, gradogrupo = r
+                try:
+                    partes = [p.strip() for p in detalles.split("|")]
+                    alumno = partes[0]
+                    tutor = partes[1].replace("Tutor:", "").strip() if len(partes) > 1 else ""
+                    gg = partes[2].replace("Grupo", "").strip() if len(partes) > 2 else gradogrupo
+                    grado = gg.split()[0] if gg.split() else ""
+                    grupo = gg.split()[1] if len(gg.split()) > 1 else ""
+                except:
+                    alumno, tutor, grado, grupo = detalles, "", "", ""
+                tabla.insert("", "end", values=(alumno, tutor, grado, grupo, fecha, situ))
         cargar()
+
         def agregar():
-            if not e_motivo.get().strip(): messagebox.showwarning(TITULO, "Pon motivo"); return
+            if not e_tutor.get().strip(): messagebox.showwarning(TITULO, "Pon el nombre del tutor/a"); return
             nid = query("SELECT IFNULL(MAX(id_itinerario),0)+1 FROM itinerario", fetch=True)[0][0]
-            detalles = f"{c_alu.get()} - {txt_obs.get('1.0','end').strip()}"
-            query("INSERT INTO itinerario (id_itinerario, motivo, fecha_cita, hora, detalles) VALUES (%s,%s,%s,%s,%s)", (nid, e_motivo.get(), e_fecha.get(), e_hora.get(), detalles))
-            cargar(); e_motivo.delete(0, tk.END); txt_obs.delete("1.0", "end")
-        btns_cita = tk.Frame(marco, bg="white"); btns_cita.pack(pady=10)
-        RBtn(btns_cita, text="Crear Citatorio", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=agregar).pack(side="left", padx=5)
-        RBtn(btns_cita, text="✏️ Editar", bg="#e67e22", fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: editar_cita()).pack(side="left", padx=5)
-        RBtn(btns_cita, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: eliminar_cita()).pack(side="left", padx=5)
-        def eliminar_cita():
+            
+            detalles = f"{c_alu.get()} | Tutor: {e_tutor.get()} ({c_parent.get()}) | {c_grado.get()} Grupo {c_grupo.get()} | Situación: {get_situacion()} | {txt_obs.get('1.0','end').strip()}"
+            query("INSERT INTO itinerario (id_itinerario, motivo, fecha_cita, hora, detalles) VALUES (%s,%s,%s,%s,%s)", (nid, get_situacion(), e_fecha.get(), f"{c_grado.get()} {c_grupo.get()}", detalles))
+            cargar(); e_tutor.delete(0, tk.END); txt_obs.delete("1.0","end")
+            messagebox.showinfo(TITULO, "Carta compromiso guardada")
+        def imprimir_carta():
             sel = tabla.selection()
-            if not sel:
-                messagebox.showwarning(TITULO, "Selecciona un citatorio"); return
+            if not sel: messagebox.showwarning(TITULO, "Selecciona una carta para imprimir"); return
             vals = tabla.item(sel[0], "values")
-            if messagebox.askyesno(TITULO, "¿Eliminar este citatorio?"):
-                query("DELETE FROM itinerario WHERE motivo=%s AND fecha_cita=%s AND hora=%s", (vals[1], vals[2], vals[3]))
-                tabla.delete(sel[0])
-        def editar_cita():
-            sel = tabla.selection()
-            if not sel:
-                messagebox.showwarning(TITULO, "Selecciona un citatorio para editar"); return
-            vals = tabla.item(sel[0], "values")
-            win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
-            tk.Label(win, text="Editar Citatorio", font=F_SUB, bg="white").pack(pady=10)
-            tk.Label(win, text="Motivo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_m = tk.Entry(win, font=F_TXT); e_m.pack(fill="x", padx=20, pady=5); e_m.insert(0, vals[1])
-            tk.Label(win, text="Fecha:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_f = tk.Entry(win, font=F_TXT); e_f.pack(fill="x", padx=20, pady=5); e_f.insert(0, vals[2])
-            tk.Label(win, text="Hora:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_h = tk.Entry(win, font=F_TXT); e_h.pack(fill="x", padx=20, pady=5); e_h.insert(0, vals[3])
-            tk.Label(win, text="Detalles / Alumno:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_d = tk.Text(win, height=3, font=F_TXT); e_d.pack(fill="x", padx=20, pady=5); e_d.insert("1.0", vals[0])
-            def guardar_edit_cita():
-                query("UPDATE itinerario SET motivo=%s, fecha_cita=%s, hora=%s, detalles=%s WHERE motivo=%s AND fecha_cita=%s AND hora=%s", (e_m.get(), e_f.get(), e_h.get(), e_d.get("1.0","end").strip(), vals[1], vals[2], vals[3]))
-                cargar(); win.destroy()
-                messagebox.showinfo(TITULO, "Citatorio actualizado")
-            RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit_cita).pack(pady=15)
+        
+            alumno = vals[0]
+            tutor = vals[1]
+            grado = vals[2]
+            grupo = vals[3]
+            fecha = vals[4]
+            situ = vals[5]
+           
+            try:
+                fila = query("SELECT detalles FROM itinerario WHERE fecha_cita=%s AND detalles LIKE %s", (fecha, f"%{alumno}%"), fetch=True)
+                detalles_full = fila[0][0] if fila else ""
+                detalles_cortos = detalles_full.split("|")[-1].strip() if detalles_full.count("|") >= 4 else detalles_full
+            except:
+                detalles_cortos = ""
+            def chk(txt): return "☒" if txt in situ else "☐"
+            import tempfile, os, webbrowser
+            html = f"""
+            <html><head><meta charset='utf-8'><style>
+            body{{font-family:Arial; padding:50px 60px; line-height:1.6; font-size:15px}} h2{{text-align:center}} .center{{text-align:center}} .firmas{{display:flex; justify-content:space-between; margin-top:80px}} .firma{{text-align:center; width:45%; border-top:1px solid #000; padding-top:5px}}
+            </style></head><body>
+            <h2>CARTA COMPROMISO</h2>
+            <p class='center'><i>Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar</i></p>
+            <p>Lugar y fecha: {fecha}</p>
+            <p>Quien suscribe, C. <b>{tutor}</b>, en mi carácter de madre / padre / tutor/a del alumno/a <b>{alumno}</b>, cursante del <b>{grado} Grupo {grupo}</b>, reconozco haber sido informado(a) sobre la situación detectada en el seguimiento escolar relacionada con:</p>
+            <p>[{chk("Inasistencias")}] Inasistencias frecuentes<br>[{chk("Retardos")}] Retardos <br>[{chk("convivencia")}] Incidencia de conducta<br>[{chk("salud")}] Situación de salud o seguimiento especial</p>
+            <p><b>Detalles:</b> {detalles_cortos}</p>
+            <p><b>Compromisos de la familia / tutor(a):</b></p>
+            <ol><li>Favorecer la puntualidad y asistencia regular del alumno/a, notificando oportunamente a la escuela cuando existan motivos de salud, traslado u otra eventualidad.</li>
+            <li>Dar seguimiento en casa a las indicaciones, tareas o apoyos acordados con el docente para que el alumno/a no pierda continuidad en sus clases.</li>
+            <li>Mantener comunicación respetuosa y constante con el docente y, en su caso, con la dirección escolar.</li></ol>
+            <p><b>Compromisos de la escuela / seguimiento:</b></p>
+            <ol><li>Registrar y dar seguimiento oportuno a la asistencia y evolución del alumno/a.</li>
+            <li>Orientar a la familia sobre las medidas de apoyo académico o de atención escolar que correspondan dentro de las posibilidades institucionales.</li></ol>
+            <p>Leído el presente documento y de común acuerdo, firmamos de conformidad:</p>
+            <div class='firmas'><div class='firma'>Nombre y firma de madre, padre o tutor/a</div><div class='firma'>Nombre y firma del docente / autoridad escolar</div></div>
+            <script>window.onload=function(){{window.print()}}</script>
+            </body></html>
+            """
+            ruta = os.path.join(tempfile.gettempdir(), "carta_compromiso.html")
+            with open(ruta, "w", encoding="utf-8") as f: f.write(html)
+            webbrowser.open(ruta)
+        
+            
+        btns = tk.Frame(marco, bg="white"); btns.pack(pady=10)
+        RBtn(btns, text="Crear Carta Compromiso", bg=C_BTN2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=agregar).pack(side="left", padx=5)
+        RBtn(btns, text="🖨️ Imprimir Carta", bg="#27ae60", fg="white", font=F_BTN, width=180, height=34, radius=17, command=imprimir_carta).pack(side="left", padx=5)
+        RBtn(btns, text="🗑️ Eliminar", bg=C_ROJO, fg="white", font=F_BTN, width=150, height=34, radius=17, command=lambda: (query("DELETE FROM itinerario WHERE fecha_cita=%s AND detalles LIKE %s", (tabla.item(tabla.selection()[0],"values")[4], f"%{tabla.item(tabla.selection()[0],'values')[0]}%")) if tabla.selection() else messagebox.showwarning(TITULO,"Selecciona una carta"), cargar())).pack(side="left", padx=5)
     def panel_avisos_director(self, parent):
         self.encabezado(parent, "Avisos")
         self.f_crear = tk.Frame(parent, bg="white")
