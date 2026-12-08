@@ -519,10 +519,13 @@ class App:
         self.encabezado(parent, f"Director {self.nombre}")
         self.f_dir = tk.Frame(parent, bg=C_BG)
         self.f_dir.pack(fill="both", expand=True, padx=15, pady=5)
-        self.f_dir.grid_columnconfigure(0, weight=2)
+        self.f_dir.grid_columnconfigure(0, weight=1)
         self.f_dir.grid_columnconfigure(1, weight=1)
+        self.f_dir.grid_rowconfigure(0, weight=0)
         self.f_dir.grid_rowconfigure(1, weight=0)
-        self.f_dir.grid_rowconfigure(2, weight=1)
+        self.f_dir.grid_rowconfigure(2, weight=0)
+        self.f_dir.grid_rowconfigure(3, weight=1)
+
         self.cards_f = tk.Frame(self.f_dir, bg=C_BG)
         self.cards_f.grid(row=0, column=0, columnspan=2, sticky="ew", pady=8)
         for i in range(4):
@@ -536,11 +539,20 @@ class App:
             lbl = tk.Label(card, text="0", font=("Segoe UI Black", 22), bg="white", fg=cols[i])
             lbl.pack(pady=(0, 10))
             self.cards[k] = lbl
-        self.c_bar = tk.Canvas(self.f_dir, bg="white", height=280, highlightthickness=0)
+
+        self.c_bar = tk.Canvas(self.f_dir, bg="white", height=280, width=350, highlightthickness=0)
         self.c_bar.grid(row=1, column=0, sticky="nsew", padx=6, pady=6)
+
         self.f_info = tk.Frame(self.f_dir, bg=C_BG)
-        self.f_info.grid(row=1, column=1, sticky="nsew", padx=6, pady=6)
-        self.f_info.grid_columnconfigure((0, 1), weight=1)
+          
+        self.f_info.grid(row=1, column=1, sticky="n", padx=6, pady=6)
+
+      
+        self.f_info.grid(row=1, column=1, sticky="ew", padx=6, pady=6)
+        self.f_info.grid_columnconfigure(0, weight=1)
+        self.f_info.grid_columnconfigure(1, weight=1)
+        self.f_info.grid_rowconfigure(0, weight=0)
+
         self.box_doc = tk.Frame(self.f_info, bg="white")
         self.box_doc.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
         tk.Label(self.box_doc, text="DOCENTES PRESENTES", font=F_TXT_B, bg="white", fg=C_BG).pack(pady=(20, 8))
@@ -550,21 +562,48 @@ class App:
             total_doc = 6
         self.lbl_doc = tk.Label(self.box_doc, text=f"{total_doc}/5", font=("Segoe UI Black", 36), bg="white", fg="#123766")
         self.lbl_doc.pack()
+
         self.box_avisos_resumen = tk.Frame(self.f_info, bg="white")
         self.box_avisos_resumen.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
         tk.Label(self.box_avisos_resumen, text="AVISOS ACTIVOS", font=F_TXT_B, bg="white", fg=C_BG).pack(pady=(20, 8))
         self.lbl_avisos_num = tk.Label(self.box_avisos_resumen, text=str(len(self.avisos)), font=("Segoe UI Black", 36), bg="white", fg="#1d5aa8")
         self.lbl_avisos_num.pack()
+
         RBtn(self.f_dir, text="📘 Descargar Glosario Bilingüe", bg="#7a3fa0", fg="white", font=F_BTN, width=320, height=34, radius=17, command=descargar_glosario_bilingue).grid(row=2, column=0, columnspan=2, pady=5)
-        self.f_notif_inicio = tk.Frame(self.f_dir, bg="white", bd=2, relief="solid"); self.f_notif_inicio.grid(row=3, column=0, columnspan=2, sticky="nsew", pady=12)
-        header = tk.Frame(self.f_notif_inicio, bg=C_SIDE); header.pack(fill="x")
+
+        self.f_notif_inicio = tk.Frame(self.f_dir, bg="white", bd=2, relief="solid")
+        self.f_notif_inicio.grid(row=3, column=0, columnspan=2, sticky="nsew", pady=12)
+        self.f_notif_inicio.grid_rowconfigure(0, weight=0)
+        self.f_notif_inicio.grid_rowconfigure(1, weight=1)
+        self.f_notif_inicio.grid_columnconfigure(0, weight=1)
+
+        header = tk.Frame(self.f_notif_inicio, bg=C_SIDE)
+        header.grid(row=0, column=0, columnspan=2, sticky="ew")
         tk.Label(header, text=" NOTIFICACIONES ", font=("Segoe UI Black", 16), bg=C_SIDE, fg="white", padx=15, pady=14).pack(side="left")
         tk.Label(header, text=f"{len(self.notificaciones)} nuevas", font=("Segoe UI", 12, "bold"), bg=C_BTN2, fg="white", padx=14, pady=6).pack(side="right", padx=15)
-        cont_notif = tk.Frame(self.f_notif_inicio, bg="white"); cont_notif.pack(fill="both", expand=True, padx=18, pady=16)
+
+        canvas_notif = tk.Canvas(self.f_notif_inicio, bg="white", highlightthickness=0, height=160)
+        scroll_notif = tk.Scrollbar(self.f_notif_inicio, orient="vertical", command=canvas_notif.yview)
+        canvas_notif.configure(yscrollcommand=scroll_notif.set)
+        canvas_notif.grid(row=1, column=0, sticky="nsew", padx=18, pady=16)
+        scroll_notif.grid(row=1, column=1, sticky="ns", pady=16)
+
+        cont_notif = tk.Frame(canvas_notif, bg="white")
+        ventana_notif = canvas_notif.create_window((0, 0), window=cont_notif, anchor="nw")
+        canvas_notif.bind("<Configure>", lambda e: canvas_notif.itemconfig(ventana_notif, width=e.width))
+        cont_notif.bind("<Configure>", lambda e: canvas_notif.configure(scrollregion=canvas_notif.bbox("all")))
+
+        def _scroll_notif(e):
+            canvas_notif.yview_scroll(int(-1*(e.delta/120)), "units")
+
+        canvas_notif.bind("<Enter>", lambda e: canvas_notif.bind_all("<MouseWheel>", _scroll_notif))
+        canvas_notif.bind("<Leave>", lambda e: canvas_notif.unbind_all("<MouseWheel>"))
+
         for n in self.notificaciones:
             card = tk.Frame(cont_notif, bg="#eef3fa", bd=1, relief="solid")
             card.pack(fill="x", pady=8, ipady=12)
-            tk.Label(card, text=f"> {n}", font=("Segoe UI", 13, "bold"), bg="#eef3fa", fg=C_BG, anchor="w", wraplength=1000).pack(fill="x", padx=16, pady=6)
+            tk.Label(card, text=f"> {n}", font=("Segoe UI", 13, "bold"), bg="#eef3fa", fg=C_BG, anchor="w", wraplength=650, justify="left").pack(fill="x", padx=16, pady=6)
+
     def dibujar(self):
         if not hasattr(self, 'c_bar'):
             return
@@ -572,13 +611,15 @@ class App:
             self.cards[k].config(text=str(self.contador[k]))
         c = self.c_bar
         c.delete("all")
-        w = c.winfo_width() or 600
+        w = c.winfo_width()
+        if w < 100:
+            w = 350
         h = 280
         c.create_text(15, 15, text="Grafica", anchor="w", font=F_TXT_B, fill=C_BG)
         max_v = max(self.contador.values()) or 1
         colores = ["#0a2a52", "#133b73", "#1e5aa8", "#3a86d6"]
         keys = list(self.contador.keys())
-        bw = w // 10
+        bw = min(w // 10, 50)
         x = 40
         for i, k in enumerate(keys):
             v = self.contador[k]
@@ -588,7 +629,7 @@ class App:
             c.create_rectangle(x, y0, x + bw, y1, fill=colores[i], outline="")
             c.create_text(x + bw // 2, y1 - 12, text=str(v), font=F_TXT_B, fill=C_BG)
             c.create_text(x + bw // 2, y0 + 12, text=k, font=("Segoe UI", 9, "bold"), fill=C_BG)
-            x += bw + 40
+            x += bw + 30
     def inicio_docente(self, parent):
         self.encabezado(parent, f"Docente {self.nombre} - {self.grupo}")
         main = tk.Frame(parent, bg=C_BG)
