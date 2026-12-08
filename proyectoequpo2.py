@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS docente (
     grupo VARCHAR(20)
 );
 INSERT INTO docente (id_docente, nombre, grupo) VALUES
-(1, 'Panchito', 'Español', 'Grupo 1'),
-(2, 'Maestra Ana', 'Matemáticas', 'Grupo 2');
+(1, 'Panchito', 'Grupo 1'),
+(2, 'Maestra Ana', 'Grupo 2');
 
 CREATE TABLE IF NOT EXISTS asistencia (
     id_registro INT PRIMARY KEY,
@@ -191,7 +191,7 @@ def color_campana(alertas, conteo):
     if any(v >= 2 for v in conteo.values()):
         return C_AMARILLO, "🔔 Cuidado"
     return C_VERDE, "🔔 Todo bien"
-#ximena boton descqrgar pdf
+
 def descargar_pdf():
     try:
         from reportlab.lib.pagesizes import letter
@@ -361,7 +361,7 @@ class Login:
         if u == "docente":
             info = ("Docente", "Panchito", "Grupo 1")
         else:
-            info = ("Director", "---", "Escuela Primaria")
+            info = ("Director", "Escuela Primaria", "Todos")  
         self.root.destroy()
         r = tk.Tk()
         App(r, info[0], info[1], info[2])
@@ -968,7 +968,7 @@ class App:
         RBtn(marco, text="Guardar Asistencias", bg="#1d5aa8", fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=lambda: messagebox.showinfo(TITULO, "Asistencias guardadas en la base de datos")).pack(pady=10)
         RBtn(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=("Segoe UI", 12, "bold"), width=300, height=34, radius=17, command=descargar_pdf).pack(pady=5)
     def panel_alumnos_pro(self, parent):
-        self.encabezado(parent, "Agregar Alumnos - Solo Director")
+        self.encabezado(parent, "Agregar Alumnos ")
         marco = tk.Frame(parent, bg="white")
         marco.pack(fill="both", expand=True, padx=15, pady=10)
         RBtn(marco, text="📂 Carga Masiva Alumnos", bg=C_VERDE, fg="white", font=F_BTN, width=300, height=34, radius=17, command=lambda: self.mostrar("Carga Masiva")).pack(pady=(10,0))
