@@ -662,7 +662,7 @@ class App:
             n = e_nombre.get().strip()
             if not n: return
             nid = query("SELECT IFNULL(MAX(id_docente),0)+1 FROM docente", fetch=True)[0][0]
-            query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s,%s)", (nid, n, e_grupo.get()))
+            query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s)", (nid, n, e_grupo.get()))
             cargar()
             e_nombre.delete(0, tk.END)
           
