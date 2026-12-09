@@ -170,9 +170,12 @@ F_BTN_MENU = ("Segoe UI", 12, "bold")
 F_BTN_MENU_DIR = ("Segoe UI", 11, "bold")
 TITULO = "Sistema de Alertas Temprana"
 
-def revisar_alertas():
+def revisar_alertas(grupo=None):
     try:
-        rows = query("SELECT detalle FROM asistencia WHERE tipo='Falta'", fetch=True)
+        if grupo:
+            rows = query("SELECT detalle FROM asistencia WHERE tipo='Falta' AND detalle LIKE %s", (f"%{grupo}%",), fetch=True)
+        else:
+            rows = query("SELECT detalle FROM asistencia WHERE tipo='Falta'", fetch=True)
         conteo = {}
         for (d,) in rows:
             nombre = d.split(" - ")[0] if " - " in d else d
@@ -304,6 +307,18 @@ def descargar_glosario_bilingue():
 
 
 def descargar_csv():
+    tipo = messagebox.askyesno(TITULO, "¿Descargar alumnos?\nSí = Alumnos\nNo = Asistencias")
+    if tipo:
+        ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")], initialfile="reporte_alumnos.csv")
+        if not ruta: return
+        rows = query("SELECT id_alumno, nombre, grupo, tutor FROM alumno", fetch=True)
+        with open(ruta, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["ID", "Nombre", "Grupo", "Tutor"])
+            for r in rows:
+                w.writerow(r)
+        messagebox.showinfo("CSV", f"Reporte guardado en:\n{ruta}")
+        return
     ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")], initialfile="reporte_asistencias.csv")
     if not ruta:
         return
@@ -321,6 +336,8 @@ class Login:
         self.root.title(TITULO)
         self.root.state('zoomed')
         self.root.configure(bg=C_BG)
+        self.intentos = 0
+        self.bloqueado_hasta = 0
         
         box = tk.Frame(root, bg=C_SIDE, highlightthickness=2, highlightbackground="#2a4a6e", highlightcolor="#2a4a6e", bd=0)
         box.place(relx=0.5, rely=0.5, anchor="center", width=420, height=580)
@@ -348,6 +365,10 @@ class Login:
         self.btn_login = RBtn(inner, text="INICIAR SESIÓN", bg=C_BTN2, fg="white", font=("Segoe UI Black", 12), command=self.login, width=320, height=50)
         self.btn_login.pack(pady=25)
     def login(self):
+        import time
+        if time.time() < self.bloqueado_hasta:
+            messagebox.showwarning(TITULO, "Espera 30 segundos, hiciste 3 intentos")
+            return
         u = self.u.get().lower().strip()
         p = self.p.get().strip()
         try:
@@ -356,12 +377,22 @@ class Login:
             messagebox.showerror("Error BD", f"No se pudo conectar a la base:\n{e}\n\n¿Ya ejecutaste base.sql? ¿La IP del servidor está bien en HOST_SERVIDOR?")
             return
         if not res:
-            messagebox.showerror("Error", "Usuario o contraseña incorrecto")
+            self.intentos += 1
+            if self.intentos >= 3:
+                self.bloqueado_hasta = time.time() + 30
+                self.intentos = 0
+                messagebox.showwarning(TITULO, "3 intentos fallidos. Espera 30 segundos")
+            else:
+                quedan = 3 - self.intentos
+                messagebox.showerror("Error", f"Usuario o contraseña incorrecto\nTe quedan {quedan} intento(s)")
             return
-        if u == "docente":
-            info = ("Docente", "Panchito", "Grupo 1")
+        self.intentos = 0
+        if u == "director":
+            info = ("Director", "Escuela Primaria", "Todos")
         else:
-            info = ("Director", "Escuela Primaria", "Todos")  
+            res_grupo = query("SELECT grupo FROM docente WHERE LOWER(nombre)=%s", (u,), fetch=True)
+            grupo_real = res_grupo[0][0] if res_grupo else "1°"
+            info = ("Docente", u, grupo_real)
         self.root.destroy()
         r = tk.Tk()
         App(r, info[0], info[1], info[2])
@@ -388,11 +419,14 @@ class App:
         self.side.grid_propagate(False)
         tk.Label(self.side, text=f"Panel\n{rol.upper()}", font=("Segoe UI Black", 16), bg=C_SIDE, fg="white").pack(pady=18)
         if rol == "Director":
-            mods = [("Inicio", self.inicio_dir), ("Alumnos", self.panel_alumnos_pro), ("Docentes", self.panel_docentes), ("Alertas", self.panel_alertas), ("Historial", self.panel_historial), ("Avisos", self.panel_avisos_director), ("Carta Compromiso", self.panel_citatorio)]
+            mods = [("Inicio", self.inicio_dir), ("Alumnos", self.panel_alumnos_pro), ("Docentes", self.panel_docentes), ("Alertas", self.panel_alertas), 
+                    ("Historial", self.panel_historial), ("Avisos", self.panel_avisos_director), ("Carta Compromiso", self.panel_citatorio)]
         else:
-            mods = [("Inicio", self.inicio_docente), ("Asistencias", self.panel_asistencias), ("Incidencias", self.panel_incidencias), ("Justificantes", self.panel_justificante), ("Alertas", self.panel_alertas)]
+            mods = [("Inicio", self.inicio_docente), ("Asistencias", self.panel_asistencias), ("Incidencias", self.panel_incidencias), 
+                    ("Justificantes", self.panel_justificante), ("Alertas", self.panel_alertas)]
         for n, fn in mods:
-            b = tk.Button(self.side, text=f"  {n}", bg=C_BTN, fg="white", font=F_BTN_MENU_DIR if rol=="Director" else F_BTN_MENU, relief="flat", anchor="w", padx=12, command=lambda f=n: self.mostrar(f))
+            b = tk.Button(self.side, text=f"  {n}", bg=C_BTN, fg="white", font=F_BTN_MENU_DIR if rol=="Director" else F_BTN_MENU, relief="flat", anchor="w", 
+                          padx=12, command=lambda f=n: self.mostrar(f))
             b.pack(fill="x", padx=12, pady=4, ipady=7)
         tk.Label(self.side, text="DESCARGAR REPORTE", font=F_SUB, bg=C_SIDE, fg="white").pack(pady=(12,5))
         tk.Button(self.side, text="📄 Descargar PDF", bg=C_BTN2, fg="white", font=F_BTN, command=descargar_pdf).pack(fill="x", padx=12, pady=3, ipady=8)
@@ -414,12 +448,18 @@ class App:
         self.mostrar("Inicio")
     def cargar_datos_db(self):
         try:
-            rows = query("SELECT tipo FROM asistencia", fetch=True)
+            if self.rol == "Docente":
+                rows = query("SELECT tipo FROM asistencia WHERE detalle LIKE %s", (f"%{self.grupo}%",), fetch=True)
+            else:
+                rows = query("SELECT tipo FROM asistencia", fetch=True)
             self.contador = {"Asistencia": 0, "Retardo": 0, "Falta": 0, "Justificante": 0}
             for (t,) in rows:
                 if t in self.contador:
                     self.contador[t] += 1
-            self.alumnos = [r[0] for r in query("SELECT nombre FROM alumno", fetch=True)]
+            if self.rol == "Docente":
+                self.alumnos = [r[0] for r in query("SELECT nombre FROM alumno WHERE grupo=%s", (self.grupo,), fetch=True)]
+            else:
+                self.alumnos = [r[0] for r in query("SELECT nombre FROM alumno", fetch=True)]
             if not self.alumnos:
                 self.alumnos = ["Alumno 1", "Alumno 2", "Alumno 3", "Alumno 4", "Alumno 5"]
             self.historial_asist = [f"{r[2]} - {r[0]} - {r[1]}" for r in query("SELECT tipo, fecha_hora, detalle FROM asistencia", fetch=True)]
@@ -441,25 +481,35 @@ class App:
             self.citatorios = []
     def mostrar(self, n):
         self.paneles[n].tkraise()
+        try:
+            alertas, conteo = revisar_alertas(self.grupo if self.rol == "Docente" else None)
+            col, texto = color_campana(alertas, conteo)
+            self.lbl_campana.config(text=f"  {texto}  ", bg=col, fg="white" if col != C_AMARILLO else "black")
+        except:
+            pass
         if n == "Inicio":
             self.root.after(100, self.dibujar)
     def cerrar(self):
-        self.root.destroy()
-        r = tk.Tk()
-        Login(r)
-        r.mainloop()
+        if messagebox.askyesno(TITULO, "¿Seguro que quieres cerrar sesión?"):
+            self.root.destroy()
+            r = tk.Tk()
+            Login(r)
+            r.mainloop()
     def encabezado(self, parent, t):
         f = tk.Frame(parent, bg=C_BG)
         f.pack(fill="x", padx=20, pady=12)
         tk.Label(f, text=t.upper(), font=F_TIT, bg=C_BG, fg="white").pack(side="left")
-        alertas, conteo = revisar_alertas()
+        alertas, conteo = revisar_alertas(self.grupo if self.rol == "Docente" else None)
         col, texto = color_campana(alertas, conteo)
-        tk.Label(f, text=f"  {texto}  ", font=F_BTN, bg=col, fg="white" if col != C_AMARILLO else "black", padx=10, pady=5).pack(side="right")
+        self.lbl_campana = tk.Label(f, text=f"  {texto}  ", font=F_BTN, bg=col, fg="white" if col != C_AMARILLO else "black", padx=10, pady=5)
+        self.lbl_campana.pack(side="right")
     def panel_alertas(self, parent):
         self.encabezado(parent, "Alertas - Motor de Alertas")
         marco = tk.Frame(parent, bg="white")
         marco.pack(fill="both", expand=True, padx=15, pady=10)
-        alertas, conteo = revisar_alertas()
+        if not hasattr(self, "revisadas"):
+            self.revisadas = set()
+        alertas, conteo = revisar_alertas(self.grupo if self.rol == "Docente" else None)
         tk.Label(marco, text="Regla: Si un alumno tiene MÁS DE 3 FALTAS, se manda alerta y se debe citar a padres.", font=F_TXT, bg="white").pack(padx=10, pady=10, anchor="w")
         tabla = ttk.Treeview(marco, columns=("Alumno", "Faltas", "Estado"), show="headings", height=12)
         for c in ("Alumno", "Faltas", "Estado"):
@@ -468,18 +518,50 @@ class App:
         tabla.pack(fill="both", expand=True, padx=10, pady=10)
         for alumno in self.alumnos:
             total = conteo.get(alumno, 0)
-            estado = "🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien")
+            estado = "✅ Revisada" if alumno in self.revisadas else ("🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien"))
             tabla.insert("", "end", values=(alumno, total, estado))
         def actualizar():
             for i in tabla.get_children(): tabla.delete(i)
-            alertas2, conteo2 = revisar_alertas()
+            alertas2, conteo2 = revisar_alertas(self.grupo if self.rol == "Docente" else None)
             for alumno in self.alumnos:
                 total = conteo2.get(alumno, 0)
-                estado = "🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien")
+                estado = "✅ Revisada" if alumno in self.revisadas else ("🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien"))
                 tabla.insert("", "end", values=(alumno, total, estado))
             if alertas2: messagebox.showwarning(TITULO, "\n".join(alertas2))
             else: messagebox.showinfo(TITULO, "Todo bien, ningún alumno tiene +3 faltas")
-      
+        def marcar_revisada():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un alumno en la tabla")
+                return
+            alumno = tabla.item(sel[0], "values")[0]
+            self.revisadas.add(alumno)
+            messagebox.showinfo(TITULO, f"{alumno} marcado como revisado ✅\nYa se habló con sus padres.")
+            actualizar()
+        
+        def actualizar():
+            
+            for i in tabla.get_children(): tabla.delete(i)
+            alertas2, conteo2 = revisar_alertas(self.grupo if self.rol == "Docente" else None)
+            for alumno in self.alumnos:
+                total = conteo2.get(alumno, 0)
+                estado = "✅ Revisada" if alumno in self.revisadas else ("🔴 ALERTA - Citar padres" if total >= 3 else ("🟡 Cuidado" if total == 2 else "🟢 Bien"))
+                tabla.insert("", "end", values=(alumno, total, estado))
+            if alertas2: messagebox.showwarning(TITULO, "\n".join(alertas2))
+            else: messagebox.showinfo(TITULO, "Todo bien, ningún alumno tiene +3 faltas")
+        if not hasattr(self, "revisadas"):
+            self.revisadas = set()
+        
+        def marcar_revisada():
+            sel = tabla.selection()
+            if not sel:
+                messagebox.showwarning(TITULO, "Selecciona un alumno en la tabla")
+                return
+            alumno = tabla.item(sel[0], "values")[0]
+            self.revisadas.add(alumno)
+            messagebox.showinfo(TITULO, f"{alumno} marcado como revisado ✅\nYa se habló con sus padres.")
+            actualizar()
+        RBtn(marco, text="✅ Marcar como Revisada", bg=C_VERDE, fg="white", font=F_BTN, width=280, height=34, radius=17, command=marcar_revisada).pack(pady=5)
         RBtn(marco, text="🔄 Revisar Alertas Ahora", bg=C_ROJO, fg="white", font=F_BTN, width=280, height=34, radius=17, command=actualizar).pack(pady=5)
         RBtn(marco, text="📄 Descargar Reporte PDF", bg=C_BTN2, fg="white", font=F_BTN, width=280, height=34, radius=17, command=descargar_pdf).pack(pady=5)
     def panel_carga_masiva(self, parent):
@@ -508,12 +590,21 @@ class App:
             cont = 0
             with open(ruta, newline="", encoding="utf-8") as f:
                 for fila in csv.reader(f):
-                    if len(fila) < 3: continue
+                    if len(fila) < 2: continue
                     nid = query("SELECT IFNULL(MAX(id_docente),0)+1 FROM docente", fetch=True)[0][0]
-                    query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s,%s)", (nid, fila[0].strip(), fila[1].strip(), fila[2].strip()))
+                    query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s)", (nid, fila[0].strip(), fila[1].strip()))
+                    try:
+                        query("INSERT INTO usuario (nombre_usuario, contrasena) VALUES (%s,%s)", (fila[0].strip().lower(), "1234"))
+                    except:
+                        pass
+                    try:
+                        query("INSERT INTO usuario (nombre_usuario, contrasena) VALUES (%s,%s)", (fila[0].strip().lower(), "1234"))
+                    except:
+                        pass
                     cont += 1
             messagebox.showinfo(TITULO, f"Se cargaron {cont} docentes")
-        RBtn(marco, text="📂 Cargar Alumnos", bg=C_BTN2, fg="white", font=F_BTN_MENU, width=300, height=34, radius=17, command=cargar_alumnos_csv).pack(pady=8)
+        RBtn(marco, text="📂 Cargar Alumnos", bg=C_BTN2, fg="white", font=F_BTN_MENU, 
+        width=300, height=34, radius=17, command=cargar_alumnos_csv).pack(pady=8)
         RBtn(marco, text="📂 Cargar Docentes", bg=C_BG2, fg="white", font=F_BTN_MENU, width=300, height=34, radius=17, command=cargar_docentes_csv).pack(pady=8)
     def inicio_dir(self, parent):
         self.encabezado(parent, f"Director {self.nombre}")
@@ -525,34 +616,31 @@ class App:
         self.f_dir.grid_rowconfigure(1, weight=0)
         self.f_dir.grid_rowconfigure(2, weight=0)
         self.f_dir.grid_rowconfigure(3, weight=1)
-
         self.cards_f = tk.Frame(self.f_dir, bg=C_BG)
         self.cards_f.grid(row=0, column=0, columnspan=2, sticky="ew", pady=8)
-        for i in range(4):
+        for i in range(6):
             self.cards_f.grid_columnconfigure(i, weight=1)
         self.cards = {}
-        cols = ["#0a2a52", "#133b73", "#1e5aa8", "#3a86d6"]
-        for i, k in enumerate(["Asistencia", "Retardo", "Falta", "Justificante"]):
+        cols = ["#27ae60", "#27ae60", "#e74c3c", "#e74c3c", "#e74c3c", "#27ae60"]
+        for i, k in enumerate(["Alumnos", "Asistencia", "Retardo", "Falta", "Incidencias", "Justificante"]):
             card = tk.Frame(self.cards_f, bg="white")
             card.grid(row=0, column=i, padx=6, sticky="ew")
             tk.Label(card, text=k, font=F_TXT_B, bg="white", fg=C_BG).pack(pady=(10, 0))
             lbl = tk.Label(card, text="0", font=("Segoe UI Black", 22), bg="white", fg=cols[i])
             lbl.pack(pady=(0, 10))
+            destino = "Alumnos" if k == "Alumnos" else ("Alertas" if k == "Incidencias" else "Historial")
+            card.bind("<Button-1>", lambda e, d=destino: self.mostrar(d))
+            lbl.bind("<Button-1>", lambda e, d=destino: self.mostrar(d))
+            card.config(cursor="hand2")
             self.cards[k] = lbl
-
         self.c_bar = tk.Canvas(self.f_dir, bg="white", height=280, width=350, highlightthickness=0)
         self.c_bar.grid(row=1, column=0, sticky="nsew", padx=6, pady=6)
-
-        self.f_info = tk.Frame(self.f_dir, bg=C_BG)
-          
+        self.f_info = tk.Frame(self.f_dir, bg=C_BG) 
         self.f_info.grid(row=1, column=1, sticky="n", padx=6, pady=6)
-
-      
         self.f_info.grid(row=1, column=1, sticky="ew", padx=6, pady=6)
         self.f_info.grid_columnconfigure(0, weight=1)
         self.f_info.grid_columnconfigure(1, weight=1)
         self.f_info.grid_rowconfigure(0, weight=0)
-
         self.box_doc = tk.Frame(self.f_info, bg="white")
         self.box_doc.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
         tk.Label(self.box_doc, text="DOCENTES PRESENTES", font=F_TXT_B, bg="white", fg=C_BG).pack(pady=(20, 8))
@@ -560,55 +648,50 @@ class App:
             total_doc = query("SELECT COUNT(*) FROM docente", fetch=True)[0][0]
         except:
             total_doc = 6
-        self.lbl_doc = tk.Label(self.box_doc, text=f"{total_doc}/5", font=("Segoe UI Black", 36), bg="white", fg="#123766")
+        self.lbl_doc = tk.Label(self.box_doc, text=f"{total_doc}/6", font=("Segoe UI Black", 36), bg="white", fg="#123766")
         self.lbl_doc.pack()
-
         self.box_avisos_resumen = tk.Frame(self.f_info, bg="white")
         self.box_avisos_resumen.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
         tk.Label(self.box_avisos_resumen, text="AVISOS ACTIVOS", font=F_TXT_B, bg="white", fg=C_BG).pack(pady=(20, 8))
         self.lbl_avisos_num = tk.Label(self.box_avisos_resumen, text=str(len(self.avisos)), font=("Segoe UI Black", 36), bg="white", fg="#1d5aa8")
         self.lbl_avisos_num.pack()
-
         RBtn(self.f_dir, text="📘 Descargar Glosario Bilingüe", bg="#7a3fa0", fg="white", font=F_BTN, width=320, height=34, radius=17, command=descargar_glosario_bilingue).grid(row=2, column=0, columnspan=2, pady=5)
-
         self.f_notif_inicio = tk.Frame(self.f_dir, bg="white", bd=2, relief="solid")
         self.f_notif_inicio.grid(row=3, column=0, columnspan=2, sticky="nsew", pady=12)
         self.f_notif_inicio.grid_rowconfigure(0, weight=0)
         self.f_notif_inicio.grid_rowconfigure(1, weight=1)
         self.f_notif_inicio.grid_columnconfigure(0, weight=1)
-
         header = tk.Frame(self.f_notif_inicio, bg=C_SIDE)
         header.grid(row=0, column=0, columnspan=2, sticky="ew")
         tk.Label(header, text=" NOTIFICACIONES ", font=("Segoe UI Black", 16), bg=C_SIDE, fg="white", padx=15, pady=14).pack(side="left")
         tk.Label(header, text=f"{len(self.notificaciones)} nuevas", font=("Segoe UI", 12, "bold"), bg=C_BTN2, fg="white", padx=14, pady=6).pack(side="right", padx=15)
-
         canvas_notif = tk.Canvas(self.f_notif_inicio, bg="white", highlightthickness=0, height=160)
         scroll_notif = tk.Scrollbar(self.f_notif_inicio, orient="vertical", command=canvas_notif.yview)
         canvas_notif.configure(yscrollcommand=scroll_notif.set)
         canvas_notif.grid(row=1, column=0, sticky="nsew", padx=18, pady=16)
         scroll_notif.grid(row=1, column=1, sticky="ns", pady=16)
-
         cont_notif = tk.Frame(canvas_notif, bg="white")
         ventana_notif = canvas_notif.create_window((0, 0), window=cont_notif, anchor="nw")
         canvas_notif.bind("<Configure>", lambda e: canvas_notif.itemconfig(ventana_notif, width=e.width))
         cont_notif.bind("<Configure>", lambda e: canvas_notif.configure(scrollregion=canvas_notif.bbox("all")))
-
         def _scroll_notif(e):
             canvas_notif.yview_scroll(int(-1*(e.delta/120)), "units")
-
         canvas_notif.bind("<Enter>", lambda e: canvas_notif.bind_all("<MouseWheel>", _scroll_notif))
         canvas_notif.bind("<Leave>", lambda e: canvas_notif.unbind_all("<MouseWheel>"))
-
         for n in self.notificaciones:
             card = tk.Frame(cont_notif, bg="#eef3fa", bd=1, relief="solid")
             card.pack(fill="x", pady=8, ipady=12)
             tk.Label(card, text=f"> {n}", font=("Segoe UI", 13, "bold"), bg="#eef3fa", fg=C_BG, anchor="w", wraplength=650, justify="left").pack(fill="x", padx=16, pady=6)
-
     def dibujar(self):
         if not hasattr(self, 'c_bar'):
             return
         for k in self.cards:
-            self.cards[k].config(text=str(self.contador[k]))
+            if k in self.contador:
+                self.cards[k].config(text=str(self.contador[k]))
+            elif k == "Alumnos":
+                self.cards[k].config(text=str(len(self.alumnos)))
+            elif k == "Incidencias":
+                self.cards[k].config(text=str(len(self.historial_incid)))
         c = self.c_bar
         c.delete("all")
         w = c.winfo_width()
@@ -617,16 +700,23 @@ class App:
         h = 280
         c.create_text(15, 15, text="Grafica", anchor="w", font=F_TXT_B, fill=C_BG)
         max_v = max(self.contador.values()) or 1
-        colores = ["#0a2a52", "#133b73", "#1e5aa8", "#3a86d6"]
+        colores = {
+    "Alumnos": "#27ae60",
+    "Asistencia": "#27ae60",
+    "Retardo": "#e74c3c",
+    "Falta": "#e74c3c",
+    "Incidencias": "#e74c3c",
+    "Justificante": "#27ae60",
+}
         keys = list(self.contador.keys())
-        bw = min(w // 10, 50)
+        bw = min(w // 14, 38)
         x = 40
         for i, k in enumerate(keys):
             v = self.contador[k]
             alt = int((v / max_v) * 170)
             y0 = h - 35
             y1 = y0 - alt
-            c.create_rectangle(x, y0, x + bw, y1, fill=colores[i], outline="")
+            c.create_rectangle(x, y0, x + bw, y1, fill=colores.get(k, "#1e5aa8"), outline="")
             c.create_text(x + bw // 2, y1 - 12, text=str(v), font=F_TXT_B, fill=C_BG)
             c.create_text(x + bw // 2, y0 + 12, text=k, font=("Segoe UI", 9, "bold"), fill=C_BG)
             x += bw + 30
@@ -682,7 +772,7 @@ class App:
         e_nombre = tk.Entry(form, font=F_TXT, bg="#eef3fa")
         e_nombre.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="white").grid(row=1, column=2, sticky="w", padx=(15, 0))
-        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT)
+        e_grupo = ttk.Combobox(form, values=["1°", "2°", "3°", "4°", "5°", "6°"], font=F_TXT)
         e_grupo.grid(row=1, column=3, sticky="ew", padx=5, ipady=3)
         e_grupo.current(0)
         cols = ("ID", "Nombre", "Grupo")
@@ -701,11 +791,22 @@ class App:
         btns.pack(fill="x", padx=10, pady=8)
         def agregar():
             n = e_nombre.get().strip()
-            if not n: return
+            if not n:
+                messagebox.showwarning(TITULO, "Escribe el nombre del docente")
+                return
+            existe = query("SELECT nombre FROM docente WHERE nombre=%s", (n,), fetch=True)
+            if existe:
+                messagebox.showwarning(TITULO, "Ese docente ya existe")
+                return
             nid = query("SELECT IFNULL(MAX(id_docente),0)+1 FROM docente", fetch=True)[0][0]
             query("INSERT INTO docente (id_docente, nombre, grupo) VALUES (%s,%s,%s)", (nid, n, e_grupo.get()))
+            try:
+                query("INSERT INTO usuario (nombre_usuario, contrasena) VALUES (%s,%s)", (n.lower(), "1234"))
+            except:
+                pass
             cargar()
             e_nombre.delete(0, tk.END)
+            messagebox.showinfo(TITULO, "Docente agregado")
           
         def eliminar():
             sel = tabla.selection()
@@ -729,7 +830,8 @@ class App:
             tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
             tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            e_g = ttk.Combobox(win, values=["1°", "2°", "3°", "4°", "5°", "6°"], font=F_TXT)
+            e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[2])
             def guardar_edit_doc():
                 query("UPDATE docente SET nombre=%s, grupo=%s WHERE id_docente=%s", (e_n.get(), e_g.get(), vals[0]))
                 cargar(); win.destroy()
@@ -765,13 +867,17 @@ class App:
             for item in self.tabla_hist.get_children():
                 self.tabla_hist.delete(item)
             if tipo == "Asistencias":
-                for r in query("SELECT detalle, tipo, fecha_hora FROM asistencia", fetch=True):
-                    self.tabla_hist.insert("", "end", values=(r[0], r[1], "-", r[2]))
+                if self.rol == "Docente":
+                    for r in query("SELECT detalle, tipo, fecha_hora FROM asistencia WHERE detalle LIKE %s", (f"%{self.grupo}%",), fetch=True):
+                        self.tabla_hist.insert("", "end", values=(r[0], r[1], "-", r[2]))
             elif tipo == "Justificantes":
                 for r in query("SELECT motivo, imagen, fecha FROM justificante", fetch=True):
                     self.tabla_hist.insert("", "end", values=(r[0], "Justificante", r[1], r[2]))
             else:
                 for r in query("SELECT descripcion, tipo, fecha FROM incidencia", fetch=True):
+                    self.tabla_hist.insert("", "end", values=(r[0], r[1], "-", r[2]))
+                    return
+                for r in query("SELECT detalle, tipo, fecha_hora FROM asistencia", fetch=True):
                     self.tabla_hist.insert("", "end", values=(r[0], r[1], "-", r[2]))
         RBtn(btns, text=" Asistencias", bg="#0a2a52", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Asistencias")).pack(side="left", padx=4)
         RBtn(btns, text=" Justificantes", bg="#1e5aa8", fg="white", font=F_BTN, width=150, height=32, radius=16, command=lambda: mostrar("Justificantes")).pack(side="left", padx=4)
@@ -794,22 +900,18 @@ class App:
         marco = tk.Frame(scroll_frame, bg="white"); marco.pack(fill="both", expand=True, padx=15, pady=10)
         form = tk.Frame(marco, bg="#eef3fa", bd=1, relief="solid"); form.pack(fill="x", padx=10, pady=10)
         form.grid_columnconfigure(1, weight=1); form.grid_columnconfigure(3, weight=1)
-
         tk.Label(form, text="Alumno:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=0, sticky="w", padx=10, pady=8)
         c_alu = ttk.Combobox(form, values=self.alumnos, font=F_TXT); c_alu.grid(row=0, column=1, sticky="ew", padx=5, ipady=4); c_alu.current(0)
         tk.Label(form, text="Tutor/a (C.):", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
         e_tutor = tk.Entry(form, font=F_TXT, bg="white"); e_tutor.grid(row=0, column=3, sticky="ew", padx=5, ipady=4)
-
         tk.Label(form, text="Grado:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
         c_grado = ttk.Combobox(form, values=["1°","2°","3°","4°","5°","6°"], font=F_TXT); c_grado.grid(row=1, column=1, sticky="ew", padx=5, ipady=3); c_grado.current(0)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
         c_grupo = ttk.Combobox(form, values=["A","B","C","D","E","F"], font=F_TXT); c_grupo.grid(row=1, column=3, sticky="ew", padx=5, ipady=3); c_grupo.current(0)
-
         tk.Label(form, text="Lugar y fecha:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=0, sticky="w", padx=10, pady=8)
         e_fecha = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha.grid(row=2, column=1, sticky="ew", padx=5, ipady=4)
         tk.Label(form, text="Parentesco:", font=F_TXT_B, bg="#eef3fa").grid(row=2, column=2, sticky="w", padx=10, pady=8)
         c_parent = ttk.Combobox(form, values=["Madre","Padre","Tutor/a"], font=F_TXT); c_parent.grid(row=2, column=3, sticky="ew", padx=5, ipady=3); c_parent.current(0)
-
         tk.Label(form, text="Situación detectada:", font=F_TXT_B, bg="#eef3fa").grid(row=3, column=0, sticky="nw", padx=10, pady=8)
         checks_frame = tk.Frame(form, bg="#eef3fa"); checks_frame.grid(row=3, column=1, columnspan=3, sticky="w", padx=5, pady=5)
         v1, v2, v3, v4 = tk.BooleanVar(), tk.BooleanVar(), tk.BooleanVar(), tk.BooleanVar()
@@ -817,10 +919,11 @@ class App:
         tk.Checkbutton(checks_frame, text="Retardos ", variable=v2, bg="#eef3fa", font=F_TXT).pack(anchor="w")
         tk.Checkbutton(checks_frame, text="Incidencia de conducta", variable=v3, bg="#eef3fa", font=F_TXT).pack(anchor="w")
         tk.Checkbutton(checks_frame, text="Situación de salud o seguimiento especial", variable=v4, bg="#eef3fa", font=F_TXT).pack(anchor="w")
-
         tk.Label(form, text="Detalles:", font=F_TXT_B, bg="#eef3fa").grid(row=4, column=0, sticky="nw", padx=10, pady=8)
         txt_obs = tk.Text(form, height=3, font=F_TXT, bg="white"); txt_obs.grid(row=4, column=1, columnspan=3, sticky="ew", padx=5, pady=8)
-
+        alertas, conteo = revisar_alertas(self.grupo if self.rol == "Docente" else None)
+        if alertas:
+            tk.Label(marco, text="⚠ Candidatos a carta por 3+ faltas: " + ", ".join([a.split(" tiene")[0].replace("⚠ ", "") for a in alertas]), font=F_TXT_B, bg="#fff3cd", fg="#856404", anchor="w").pack(fill="x", padx=10, pady=5)
         tabla = ttk.Treeview(marco, columns=("Alumno","Tutor","Grado","Grupo","Fecha","Situación"), show="headings", height=8)
         tabla.heading("Alumno", text="Alumno"); tabla.column("Alumno", width=150, anchor="center")
         tabla.heading("Tutor", text="Tutor"); tabla.column("Tutor", width=150, anchor="center")
@@ -829,7 +932,6 @@ class App:
         tabla.heading("Fecha", text="Fecha"); tabla.column("Fecha", width=100, anchor="center")
         tabla.heading("Situación", text="Situación"); tabla.column("Situación", width=200, anchor="center")
         tabla.pack(fill="both", expand=True, padx=10, pady=10)
-
         def get_situacion():
             s=[]
             if v1.get(): s.append("Inasistencias frecuentes")
@@ -837,7 +939,6 @@ class App:
             if v3.get(): s.append("Incidencia de convivencia / conducta")
             if v4.get(): s.append("Situación de salud o seguimiento especial")
             return ", ".join(s) if s else "Sin especificar"
-
         def cargar():
             for i in tabla.get_children(): tabla.delete(i)
             for r in query("SELECT detalles, motivo, fecha_cita, hora FROM itinerario", fetch=True):
@@ -853,11 +954,9 @@ class App:
                     alumno, tutor, grado, grupo = detalles, "", "", ""
                 tabla.insert("", "end", values=(alumno, tutor, grado, grupo, fecha, situ))
         cargar()
-
         def agregar():
             if not e_tutor.get().strip(): messagebox.showwarning(TITULO, "Pon el nombre del tutor/a"); return
             nid = query("SELECT IFNULL(MAX(id_itinerario),0)+1 FROM itinerario", fetch=True)[0][0]
-            
             detalles = f"{c_alu.get()} | Tutor: {e_tutor.get()} ({c_parent.get()}) | {c_grado.get()} Grupo {c_grupo.get()} | Situación: {get_situacion()} | {txt_obs.get('1.0','end').strip()}"
             query("INSERT INTO itinerario (id_itinerario, motivo, fecha_cita, hora, detalles) VALUES (%s,%s,%s,%s,%s)", (nid, get_situacion(), e_fecha.get(), f"{c_grado.get()} {c_grupo.get()}", detalles))
             cargar(); e_tutor.delete(0, tk.END); txt_obs.delete("1.0","end")
@@ -866,14 +965,12 @@ class App:
             sel = tabla.selection()
             if not sel: messagebox.showwarning(TITULO, "Selecciona una carta para imprimir"); return
             vals = tabla.item(sel[0], "values")
-        
             alumno = vals[0]
             tutor = vals[1]
             grado = vals[2]
             grupo = vals[3]
             fecha = vals[4]
             situ = vals[5]
-           
             try:
                 fila = query("SELECT detalles FROM itinerario WHERE fecha_cita=%s AND detalles LIKE %s", (fecha, f"%{alumno}%"), fetch=True)
                 detalles_full = fila[0][0] if fila else ""
@@ -906,9 +1003,7 @@ class App:
             """
             ruta = os.path.join(tempfile.gettempdir(), "carta_compromiso.html")
             with open(ruta, "w", encoding="utf-8") as f: f.write(html)
-            webbrowser.open(ruta)
-        
-            
+            webbrowser.open(ruta)  
         btns = tk.Frame(marco, bg="white"); btns.pack(pady=10)
         RBtn(btns, text="Crear Carta Compromiso", bg=C_BTN2, fg="white", font=F_BTN, width=220, height=34, radius=17, command=agregar).pack(side="left", padx=5)
         RBtn(btns, text="🖨️ Imprimir Carta", bg="#27ae60", fg="white", font=F_BTN, width=180, height=34, radius=17, command=imprimir_carta).pack(side="left", padx=5)
@@ -997,10 +1092,10 @@ class App:
                 l.config(text=e, fg=C_SIDE, font=F_TXT_B)
                 fecha_sel = self.e_fecha.get().strip() + " " + self.e_hora.get().strip()
                 nid = query("SELECT IFNULL(MAX(id_registro),0)+1 FROM asistencia", fetch=True)[0][0]
-                query("INSERT INTO asistencia (id_registro, tipo, fecha_hora, detalle) VALUES (%s,%s,%s,%s)", (nid, e, fecha_sel, f"{a} - {e}"))
+                query("INSERT INTO asistencia (id_registro, tipo, fecha_hora, detalle) VALUES (%s,%s,%s,%s)", (nid, e, fecha_sel, f"{a} - {self.grupo} - {e}"))
                 self.contador[e] += 1; self.actualizar_cards_doc()
                 if e == "Falta":
-                    alertas, conteo = revisar_alertas()
+                    alertas, conteo = revisar_alertas(self.grupo if self.rol == "Docente" else None)
                     for al in alertas:
                         if a in al: messagebox.showwarning(TITULO, f"{a} ya tiene 3 o más faltas.\nSe debe citar a sus padres.")
             btns = tk.Frame(row, bg="#f2f6fa"); btns.pack(side="right", padx=15)
@@ -1020,7 +1115,8 @@ class App:
         tk.Label(form, text="Fecha:", font=F_TXT_B, bg="#eef3fa").grid(row=0, column=2, sticky="w", padx=10, pady=8)
         e_fecha_alu = DateEntry(form, font=F_TXT, bg="white", date_pattern="dd/mm/yyyy"); e_fecha_alu.grid(row=0, column=3, sticky="ew", padx=5, ipady=6)
         tk.Label(form, text="Grupo:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=0, sticky="w", padx=10, pady=8)
-        e_grupo = ttk.Combobox(form, values=["Grupo 1", "Grupo 2", "Grupo 3","Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4); e_grupo.current(0)
+        e_grupo = ttk.Combobox(form, values=["1°", "2°", "3°", "4°", "5°", "6°"], font=F_TXT)
+        e_grupo.grid(row=1, column=1, sticky="ew", padx=5, ipady=4); e_grupo.current(0)
         tk.Label(form, text="Tutor:", font=F_TXT_B, bg="#eef3fa").grid(row=1, column=2, sticky="w", padx=10, pady=8)
         e_tutor = tk.Entry(form, font=F_TXT, bg="white"); e_tutor.grid(row=1, column=3, sticky="ew", padx=5, ipady=6)
         tabla = ttk.Treeview(marco, columns=("ID", "Nombre", "Fecha", "Grupo", "Tutor"), show="headings", height=12)
@@ -1035,11 +1131,17 @@ class App:
         btns = tk.Frame(marco, bg="white"); btns.pack(fill="x", padx=10, pady=8)
         def agregar():
             n = e_nombre.get().strip()
-            if not n: messagebox.showwarning(TITULO, "Pon nombre"); return
+            if not n:
+                messagebox.showwarning(TITULO, "Pon nombre"); return
+            existe = query("SELECT nombre FROM alumno WHERE nombre=%s", (n,), fetch=True)
+            if existe:
+                messagebox.showwarning(TITULO, "Ese alumno ya existe"); return
+            if not e_tutor.get().strip():
+                messagebox.showwarning(TITULO, "Pon el tutor"); return
             nid = query("SELECT IFNULL(MAX(id_alumno),0)+1 FROM alumno", fetch=True)[0][0]
             query("INSERT INTO alumno (id_alumno, nombre, grupo, tutor) VALUES (%s,%s,%s,%s)", (nid, n, e_grupo.get(), e_tutor.get()))
             tabla.insert("", "end", values=(nid, n, e_fecha_alu.get(), e_grupo.get(), e_tutor.get()))
-            e_nombre.delete(0, tk.END)
+            e_nombre.delete(0, tk.END); e_tutor.delete(0, tk.END)
         def baja():
             sel = tabla.selection()
             if not sel: messagebox.showwarning(TITULO, "Selecciona un alumno"); return
@@ -1059,7 +1161,8 @@ class App:
             tk.Label(win, text="Nombre:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_n = tk.Entry(win, font=F_TXT); e_n.pack(fill="x", padx=20, pady=5); e_n.insert(0, vals[1])
             tk.Label(win, text="Grupo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
-            e_g = ttk.Combobox(win, values=["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5", "Grupo 6"], font=F_TXT); e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
+            e_g = ttk.Combobox(win, values=["1°", "2°", "3°", "4°", "5°", "6°"], font=F_TXT)
+            e_g.pack(fill="x", padx=20, pady=5); e_g.set(vals[3])
             tk.Label(win, text="Tutor:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
             e_t = tk.Entry(win, font=F_TXT); e_t.pack(fill="x", padx=20, pady=5); e_t.insert(0, vals[4])
             def guardar_edit_alu():
@@ -1092,16 +1195,22 @@ class App:
         tabla.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         def cargar():
             for i in tabla.get_children(): tabla.delete(i)
-            for r in query("SELECT id_incidencia, descripcion, tipo, fecha FROM incidencia", fetch=True):
-                tabla.insert("", "end", values=(r[0], r[1], r[2], r[1], r[3]))
-        cargar()
+            if self.rol == "Docente":
+                filas = query("SELECT id_incidencia, descripcion, tipo, fecha FROM incidencia WHERE descripcion LIKE %s", (f"%{self.grupo}%",), fetch=True)
+            else:
+                filas = query("SELECT id_incidencia, descripcion, tipo, fecha FROM incidencia", fetch=True)
+            for r in filas:
+                partes = r[1].split(" - ")
+                alumno = partes[0] if len(partes) > 0 else r[1]
+                descrip = partes[2] if len(partes) > 2 else r[1]
+                tabla.insert("", "end", values=(r[0], alumno, r[2], descrip, r[3]))
         def guardar():
             causa = txt.get("1.0", "end").strip()
             if not causa: return
             fecha = e_fecha_inc.get().strip() + " " + e_hora_inc.get().strip()
             nid = query("SELECT IFNULL(MAX(id_incidencia),0)+1 FROM incidencia", fetch=True)[0][0]
-            desc = f"{c_alu.get()} - {causa}"
-            query("INSERT INTO incidencia (id_incidencia, tipo, descripcion, fecha) VALUES (%s,%s,%s,%s)", (nid, var.get(), desc, fecha))
+            detalle_incid = f"{c_alu.get()} - {self.grupo} - {causa}"
+            query("INSERT INTO incidencia (id_incidencia, tipo, descripcion, fecha) VALUES (%s,%s,%s,%s)", (nid, var.get(), detalle_incid, fecha))
             cargar(); txt.delete("1.0", "end")
         def eliminar_inc():
             sel = tabla.selection()
@@ -1114,6 +1223,7 @@ class App:
             if not sel: messagebox.showwarning(TITULO, "Selecciona una incidencia para editar"); return
             vals = tabla.item(sel[0], "values")
             iid, desc_old, tipo_old, fecha_old = vals[0], vals[3], vals[2], vals[4]
+            alumno_old = vals[1]
             win = tk.Toplevel(self.root); win.title(TITULO); win.geometry("500x400"); win.configure(bg="white")
             tk.Label(win, text="Editar Incidencia", font=F_SUB, bg="white").pack(pady=10)
             tk.Label(win, text="Tipo:", font=F_TXT_B, bg="white").pack(anchor="w", padx=20)
@@ -1124,7 +1234,8 @@ class App:
             e_f = tk.Entry(win, font=F_TXT); e_f.pack(fill="x", padx=20, pady=5); e_f.insert(0, fecha_old)
             def guardar_edit():
                 nuevo_desc = e_desc.get("1.0", "end").strip()
-                query("UPDATE incidencia SET tipo=%s, descripcion=%s, fecha=%s WHERE id_incidencia=%s", (e_tipo.get(), nuevo_desc, e_f.get(), iid))
+                nuevo_detalle = f"{alumno_old} - {self.grupo} - {nuevo_desc}"
+                query("UPDATE incidencia SET tipo=%s, descripcion=%s, fecha=%s WHERE id_incidencia=%s", (e_tipo.get(), nuevo_detalle, e_f.get(), iid))
                 cargar(); win.destroy()
                 messagebox.showinfo(TITULO, "Incidencia actualizada")
             RBtn(win, text="Guardar Cambios", bg=C_BTN2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=guardar_edit).pack(pady=15)
@@ -1160,12 +1271,22 @@ class App:
         def cargar():
             for i in tabla.get_children():
                 tabla.delete(i)
-            for r in query("SELECT id_justificante, motivo, imagen, fecha FROM justificante", fetch=True):
-                tabla.insert("", "end", values=(r[0], r[1], r[1], r[2], r[3]))
+            if self.rol == "Docente":
+                filas = query("SELECT id_justificante, motivo, imagen, fecha FROM justificante WHERE motivo LIKE %s", (f"%{self.grupo}%",), fetch=True)
+            else:
+                filas = query("SELECT id_justificante, motivo, imagen, fecha FROM justificante", fetch=True)
+            for r in filas:
+                partes = r[1].split(" - ")
+                alumno = partes[0] if len(partes) > 0 else r[1]
+                motivo = partes[2] if len(partes) > 2 else r[1]
+                tabla.insert("", "end", values=(r[0], alumno, motivo, r[2], r[3]))
         cargar()
         def abrir():
             ruta = filedialog.askopenfilename(filetypes=[("Imagen", "*.jpg *.png *.jpeg")])
             if ruta:
+                if os.path.getsize(ruta) > 2 * 1024 * 1024:
+                    messagebox.showwarning(TITULO, "La imagen pesa más de 2MB.\nElige una más ligera.")
+                    return
                 self.lbl_ruta.config(text=f"Imagen: {ruta}")
         def guardar():
             m = txt.get("1.0", "end").strip()
@@ -1173,7 +1294,7 @@ class App:
             fecha = datetime.now().strftime("%d/%m %H:%M")
             img = self.lbl_ruta.cget('text') if "Imagen:" in self.lbl_ruta.cget('text') else "Sin imagen"
             nid = query("SELECT IFNULL(MAX(id_justificante),0)+1 FROM justificante", fetch=True)[0][0]
-            query("INSERT INTO justificante (id_justificante, motivo, imagen, fecha) VALUES (%s,%s,%s,%s)", (nid, f"{c_alu.get()} - {m}", img, fecha))
+            query("INSERT INTO justificante (id_justificante, motivo, imagen, fecha) VALUES (%s,%s,%s,%s)", (nid, f"{c_alu.get()} - {self.grupo} - {m}", img, fecha))
             self.contador["Justificante"] += 1; cargar(); txt.delete("1.0", "end"); self.lbl_ruta.config(text="Sin imagen"); self.actualizar_cards_doc()
         def eliminar():
             sel = tabla.selection()
@@ -1181,11 +1302,9 @@ class App:
                 jid = tabla.item(sel[0], "values")[0]
                 query("DELETE FROM justificante WHERE id_justificante=%s", (jid,))
                 tabla.delete(sel[0])
-      
         RBtn(btns, text=" Agregar Imagen", bg=C_BTN2, fg="white", font=F_BTN, width=200, height=34, radius=17, command=abrir).pack(side="left", padx=5)
         RBtn(btns, text=" Guardar", bg=C_SIDE, fg="white", font=F_BTN, width=200, height=34, radius=17, command=guardar).pack(side="left", padx=5)
         RBtn(marco, text="Eliminar Seleccionado", bg=C_BG2, fg="white", font=F_BTN, width=260, height=34, radius=17, command=eliminar).pack(pady=8)
-
 if __name__ == "__main__":
     root = tk.Tk()
     Login(root)
